@@ -115,6 +115,14 @@ fun KidoryNavigation(app: KidoryApplication) {
                         app.hapticEngine.choiceClick()
                         backStack.add(AudioTheaterKey(id))
                     },
+                    onOpenMapClick = { id ->
+                        app.hapticEngine.subtleTick()
+                        backStack.add(StoryMapKey(id))
+                    },
+                    onSearchClick = {
+                        app.hapticEngine.subtleTick()
+                        switchRootTab(backStack, ExploreKey)
+                    },
                     onWorldSelect = { world ->
                         app.hapticEngine.subtleTick()
                         vm.selectWorld(world)
@@ -123,9 +131,9 @@ fun KidoryNavigation(app: KidoryApplication) {
                         app.hapticEngine.subtleTick()
                         vm.setLanguage(lang)
                     },
-                    onShuffleClick = {
-                        app.hapticEngine.choiceClick()
-                        vm.pickRandomStoryId()?.let { backStack.add(StoryDetailKey(it)) }
+                    onToggleBookmark = { id ->
+                        app.hapticEngine.subtleTick()
+                        vm.toggleBookmark(id)
                     },
                     onTabSelect = onTabSelect,
                 )
