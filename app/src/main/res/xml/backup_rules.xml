@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Exclude KeyStore-encrypted files because hardware keys are non-exportable -->
+    <exclude domain="sharedpref" path="kidory_secure_prefs.xml" />
+    <exclude domain="database" path="kidory.db" />
+    <exclude domain="database" path="kidory.db-shm" />
+    <exclude domain="database" path="kidory.db-wal" />
+</full-backup-content>
