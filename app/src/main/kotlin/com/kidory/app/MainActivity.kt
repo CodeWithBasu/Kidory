@@ -1,14 +1,18 @@
 package com.kidory.app
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kidory.app.domain.model.ReadingTheme
 import com.kidory.app.ui.navigation.KidoryNavigation
 import com.kidory.app.ui.theme.KidoryTheme
 import com.kidory.app.ui.theme.KidoryThemeTokens
@@ -21,6 +25,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by app.repository.readerSettings.collectAsStateWithLifecycle()
+            LaunchedEffect(settings.theme) {
+                val style = if (settings.theme == ReadingTheme.DAYLIGHT) {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
             KidoryTheme(readingTheme = settings.theme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
