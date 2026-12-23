@@ -12,8 +12,8 @@ import com.kidory.app.domain.model.AgeWorld
 import com.kidory.app.domain.model.ReadingTheme
 
 /**
- * Exact "Storybook Cinema" design tokens from Kidory spec section 4.1.
- * Every text pair maintains WCAG AA >= 4.5:1 contrast.
+ * Curated literary design tokens matching the warm cream & deep burgundy Readwell UI
+ * while preserving Obsidian, Sepia, and Starlight OLED reader themes.
  */
 @Immutable
 data class KidoryPalette(
@@ -30,6 +30,19 @@ data class KidoryPalette(
 )
 
 fun ReadingTheme.toPalette(): KidoryPalette = when (this) {
+    ReadingTheme.DAYLIGHT -> KidoryPalette(
+        // Exact warm cream & deep burgundy palette from the user's reference Home UI
+        surfaceBase = Color(0xFFFAF5EE),
+        surfaceCard = Color(0xFFFFFFFF),
+        surfaceElevated = Color(0xFFF2EAE0),
+        textPrimary = Color(0xFF281216),
+        textSecondary = Color(0xFF6E5C57),
+        accentPrimary = Color(0xFF5D1320),
+        accentSecondary = Color(0xFF7B4837),
+        dividerSubtle = Color(0x18281216),
+        successMint = Color(0xFF2F6F4E),
+        isDark = false,
+    )
     ReadingTheme.OBSIDIAN -> KidoryPalette(
         surfaceBase = Color(0xFF0B0A10),
         surfaceCard = Color(0xFF15131E),
@@ -54,18 +67,6 @@ fun ReadingTheme.toPalette(): KidoryPalette = when (this) {
         successMint = Color(0xFF74C69D),
         isDark = true,
     )
-    ReadingTheme.DAYLIGHT -> KidoryPalette(
-        surfaceBase = Color(0xFFFAF6EE),
-        surfaceCard = Color(0xFFF1EADD),
-        surfaceElevated = Color(0xFFE7DEC9),
-        textPrimary = Color(0xFF1F1A14),
-        textSecondary = Color(0xFF5E5346),
-        accentPrimary = Color(0xFFB5542B),
-        accentSecondary = Color(0xFF2D6A62),
-        dividerSubtle = Color(0x141F1A14),
-        successMint = Color(0xFF1E7A56),
-        isDark = false,
-    )
     ReadingTheme.OLED -> KidoryPalette(
         surfaceBase = Color(0xFF000000),
         surfaceCard = Color(0xFF0D0D11),
@@ -87,7 +88,7 @@ fun AgeWorld.accentColors(): Pair<Color, Color> = when (this) {
     AgeWorld.AFTER_DARK -> Color(0xFFF5B041) to Color(0xFF6D597A)
 }
 
-val LocalKidoryPalette = staticCompositionLocalOf { ReadingTheme.OBSIDIAN.toPalette() }
+val LocalKidoryPalette = staticCompositionLocalOf { ReadingTheme.DAYLIGHT.toPalette() }
 
 object KidoryThemeTokens {
     val palette: KidoryPalette
@@ -96,7 +97,7 @@ object KidoryThemeTokens {
 
 @Composable
 fun KidoryTheme(
-    readingTheme: ReadingTheme = ReadingTheme.OBSIDIAN,
+    readingTheme: ReadingTheme = ReadingTheme.DAYLIGHT,
     content: @Composable () -> Unit,
 ) {
     val p = readingTheme.toPalette()
@@ -141,5 +142,5 @@ fun KidoryTheme(
     }
 }
 
-fun parseHexColor(hex: String, fallback: Color = Color(0xFF2B211A)): Color =
+fun parseHexColor(hex: String, fallback: Color = Color(0xFF724937)): Color =
     runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(fallback)
