@@ -184,6 +184,7 @@ enum class SleepTimerOption(val label: String, val minutes: Int?) {
 @Immutable
 data class ReaderSettings(
     val theme: ReadingTheme = ReadingTheme.DAYLIGHT,
+    val followSystemTheme: Boolean = true,
     val fontSizeSp: Int = 18,
     val brightness: Float = 0.92f,
     val textAlign: TextAlignMode = TextAlignMode.START,
