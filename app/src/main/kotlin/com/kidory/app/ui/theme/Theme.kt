@@ -31,15 +31,15 @@ data class KidoryPalette(
 
 fun ReadingTheme.toPalette(): KidoryPalette = when (this) {
     ReadingTheme.DAYLIGHT -> KidoryPalette(
-        // Exact warm cream & deep burgundy palette from the user's reference Home UI
-        surfaceBase = Color(0xFFFAF5EE),
+        // Clean pure white light mode when device Dark Mode is OFF
+        surfaceBase = Color(0xFFFFFFFF),
         surfaceCard = Color(0xFFFFFFFF),
-        surfaceElevated = Color(0xFFF2EAE0),
-        textPrimary = Color(0xFF281216),
-        textSecondary = Color(0xFF6E5C57),
+        surfaceElevated = Color(0xFFF3F0EC),
+        textPrimary = Color(0xFF1A1012),
+        textSecondary = Color(0xFF675A57),
         accentPrimary = Color(0xFF5D1320),
         accentSecondary = Color(0xFF7B4837),
-        dividerSubtle = Color(0x18281216),
+        dividerSubtle = Color(0x161A1012),
         successMint = Color(0xFF2F6F4E),
         isDark = false,
     )
@@ -68,15 +68,16 @@ fun ReadingTheme.toPalette(): KidoryPalette = when (this) {
         isDark = true,
     )
     ReadingTheme.OLED -> KidoryPalette(
+        // True AMOLED black dark mode when device Dark Mode is ON
         surfaceBase = Color(0xFF000000),
-        surfaceCard = Color(0xFF0D0D11),
-        surfaceElevated = Color(0xFF17171D),
-        textPrimary = Color(0xFFD8D3C8),
-        textSecondary = Color(0xFF87827A),
-        accentPrimary = Color(0xFF8B9DFF),
-        accentSecondary = Color(0xFF5EEAD4),
-        dividerSubtle = Color(0x14FFFFFF),
-        successMint = Color(0xFF52B788),
+        surfaceCard = Color(0xFF0A0A0C),
+        surfaceElevated = Color(0xFF141418),
+        textPrimary = Color(0xFFF5F2EE),
+        textSecondary = Color(0xFF9A9590),
+        accentPrimary = Color(0xFFE05A66),
+        accentSecondary = Color(0xFFF5B041),
+        dividerSubtle = Color(0x1AFFFFFF),
+        successMint = Color(0xFF4ADE80),
         isDark = true,
     )
 }
