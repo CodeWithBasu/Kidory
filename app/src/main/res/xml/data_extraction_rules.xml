@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="kidory_secure_prefs.xml" />
+        <exclude domain="database" path="kidory.db" />
+        <exclude domain="database" path="kidory.db-shm" />
+        <exclude domain="database" path="kidory.db-wal" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="kidory_secure_prefs.xml" />
+        <exclude domain="database" path="kidory.db" />
+        <exclude domain="database" path="kidory.db-shm" />
+        <exclude domain="database" path="kidory.db-wal" />
+    </device-transfer>
+</data-extraction-rules>
