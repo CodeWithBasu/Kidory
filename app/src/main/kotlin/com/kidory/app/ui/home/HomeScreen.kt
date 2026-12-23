@@ -2,7 +2,6 @@ package com.kidory.app.ui.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,26 +41,28 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kidory.app.R
 import com.kidory.app.domain.model.AgeWorld
 import com.kidory.app.domain.model.Story
 import com.kidory.app.domain.model.StoryLanguage
 import com.kidory.app.ui.components.KidoryBottomBar
 import com.kidory.app.ui.components.KidoryIcons
+import com.kidory.app.ui.components.KiddooriStoryCarousel
 import com.kidory.app.ui.components.StoryCardArtwork
+import com.kidory.app.ui.components.StoryCarouselItem
 import com.kidory.app.ui.components.TopTab
+import com.kidory.app.ui.components.storyCoverRes
 import com.kidory.app.ui.theme.KidoryThemeTokens
 
 /**
- * Exact warm cream & deep burgundy editorial Home Screen matching the user's
- * Readwell reference UI (media_1798036038832_ccf2d133.jpg).
+ * White / AMOLED Black Home Screen featuring:
+ * - Long red Featured Story pill bar
+ * - Exact Material 3 HorizontalCenteredHeroCarousel (KiddooriStoryCarousel)
+ * - Discover Books, Curated for You, Continue Reading, and Listen Now sections
  */
 @Composable
 fun HomeScreen(
@@ -73,10 +75,11 @@ fun HomeScreen(
     onWorldSelect: (AgeWorld?) -> Unit,
     onLanguageSelect: (StoryLanguage) -> Unit,
     onToggleBookmark: (String) -> Unit,
+    onToggleMute: () -> Unit,
     onTabSelect: (TopTab) -> Unit,
 ) {
     val palette = KidoryThemeTokens.palette
-    val burgundy = if (palette.isDark) palette.accentPrimary else Color(0xFF5D1320)
+    val burgundy = if (palette.isDark) Color(0xFFB5283C) else Color(0xFF5D1320)
     val stories = state.filteredStories
     val lang = state.activeLanguage
 
@@ -85,15 +88,42 @@ fun HomeScreen(
     val continueProgress = continueStory?.let { state.progressByStory[it.id] }
     val listenStory = stories.firstOrNull { it.id == "yamuna_flute" } ?: stories.lastOrNull() ?: featured
 
-    // Put Mountain Bear first in Curated row so users immediately see the flagship cover
-    val curatedOrder = listOfNotNull(
-        stories.firstOrNull { it.id == "mountain_bear" },
-        stories.firstOrNull { it.id == "lantern_cuttack" },
-        stories.firstOrNull { it.id == "observatory_midnight" },
-        stories.firstOrNull { it.id == "yamuna_flute" },
-        stories.firstOrNull { it.id == "forest_bird" },
-        stories.firstOrNull { it.id == "little_hippo" },
-    ) + stories.filter { s -> s.id !in setOf("mountain_bear", "lantern_cuttack", "observatory_midnight", "yamuna_flute", "forest_bird", "little_hippo") }
+    val orderedStories = remember(stories) {
+        listOfNotNull(
+            stories.firstOrNull { it.id == "lantern_cuttack" },
+            stories.firstOrNull { it.id == "mountain_bear" },
+            stories.firstOrNull { it.id == "yamuna_flute" },
+            stories.firstOrNull { it.id == "observatory_midnight" },
+            stories.firstOrNull { it.id == "forest_bird" },
+            stories.firstOrNull { it.id == "little_hippo" },
+        ) + stories.filter {
+            it.id !in setOf(
+                "lantern_cuttack",
+                "mountain_bear",
+                "yamuna_flute",
+                "observatory_midnight",
+                "forest_bird",
+                "little_hippo",
+            )
+        }
+    }
+
+    val carouselItems = remember(orderedStories, lang) {
+        orderedStories.map { story ->
+            val tint = runCatching {
+                android.graphics.Color.parseColor(story.accentHex).toLong() and 0xFFFFFFFFL
+            }.getOrDefault(0xFFF5B041L)
+            StoryCarouselItem(
+                id = story.id,
+                title = story.title.resolve(lang),
+                subtitle = "${story.genres.firstOrNull() ?: story.world.label} • ${story.readMinutes} min • ${story.totalEndings} Endings",
+                worldBadge = story.world.label,
+                coverRes = storyCoverRes(story.illustrationKey),
+                hasAudio = true,
+                tintHex = tint,
+            )
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(palette.surfaceBase)) {
         LazyColumn(
@@ -105,7 +135,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
+                        .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -131,7 +161,7 @@ fun HomeScreen(
                         IconButton(onClick = { onOpenMapClick(featured?.id) }) {
                             Icon(
                                 KidoryIcons.Bell,
-                                contentDescription = "Story map & updates",
+                                contentDescription = "Story map",
                                 tint = palette.textPrimary,
                                 modifier = Modifier.size(23.dp),
                             )
@@ -155,26 +185,38 @@ fun HomeScreen(
                 }
             }
 
-            // 2. Featured Story Banner (Deep burgundy velvet + open vintage book artwork)
+            // 2. Long Red Featured Story Pill Bar (replacing the tall book card)
             if (featured != null) {
                 item {
-                    FeaturedBookBanner(
-                        story = featured,
-                        lang = lang,
-                        onReadClick = { onBeginStory(featured.id, state.progressByStory[featured.id]?.currentChapterId) },
-                        onCardClick = { onStoryClick(featured.id) },
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                    FeaturedLongPillBar(
+                        title = featured.title.resolve(lang),
+                        pillColor = if (palette.isDark) Color(0xFF7D1928) else Color(0xFF5D1320),
+                        onClick = { onBeginStory(featured.id, state.progressByStory[featured.id]?.currentChapterId) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                 }
             }
 
-            // 3. Discover Books (4 soft rounded beige icon tiles)
+            // 3. Exact Material 3 HorizontalCenteredHeroCarousel (KiddooriStoryCarousel)
+            item {
+                Spacer(Modifier.height(10.dp))
+                KiddooriStoryCarousel(
+                    stories = carouselItems,
+                    activeStoryId = state.continueStory?.id,
+                    isAmbientMuted = state.isAmbientMuted,
+                    accentColor = Color(0xFFF5B041),
+                    onOpenStory = { item, _ -> onStoryClick(item.id) },
+                    onToggleMute = onToggleMute,
+                )
+            }
+
+            // 4. Discover Books (4 soft rounded tiles)
             item {
                 SectionHeader(
                     title = "Discover Books",
                     actionLabel = "See All ›",
                     onAction = onSearchClick,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp),
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
@@ -187,7 +229,7 @@ fun HomeScreen(
                 }
             }
 
-            // 4. Curated for You (3-across peeking vertical covers with serif title overlays)
+            // 5. Curated for You (vertical painted cover row with serif title overlays)
             item {
                 SectionHeader(
                     title = "Curated for You",
@@ -199,7 +241,7 @@ fun HomeScreen(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(curatedOrder, key = { it.id }) { story ->
+                    items(orderedStories, key = { "curated_${it.id}" }) { story ->
                         CuratedCoverCard(
                             story = story,
                             lang = lang,
@@ -209,7 +251,7 @@ fun HomeScreen(
                 }
             }
 
-            // 5. Continue Reading (white rounded card with progress bar + burgundy Play circle)
+            // 6. Continue Reading
             if (continueStory != null) {
                 item {
                     val totalChapters = continueStory.chapters.size.coerceAtLeast(1)
@@ -233,7 +275,7 @@ fun HomeScreen(
                         onClick = { onBeginStory(continueStory.id, continueProgress?.currentChapterId) },
                         shape = RoundedCornerShape(18.dp),
                         color = palette.surfaceCard,
-                        shadowElevation = 2.dp,
+                        shadowElevation = if (palette.isDark) 0.dp else 2.dp,
                         border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     ) {
@@ -299,7 +341,7 @@ fun HomeScreen(
                 }
             }
 
-            // 6. Listen Now (white rounded card with vertical waveform bars + burgundy Play circle)
+            // 7. Listen Now
             if (listenStory != null) {
                 item {
                     Text(
@@ -312,7 +354,7 @@ fun HomeScreen(
                         onClick = { onListenClick(listenStory.id) },
                         shape = RoundedCornerShape(18.dp),
                         color = palette.surfaceCard,
-                        shadowElevation = 2.dp,
+                        shadowElevation = if (palette.isDark) 0.dp else 2.dp,
                         border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                     ) {
@@ -367,106 +409,82 @@ fun HomeScreen(
 }
 
 @Composable
-private fun FeaturedBookBanner(
-    story: Story,
-    lang: StoryLanguage,
-    onReadClick: () -> Unit,
-    onCardClick: () -> Unit,
+private fun FeaturedLongPillBar(
+    title: String,
+    pillColor: Color,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color(0xFF4F111C),
-        shadowElevation = 6.dp,
+        onClick = onClick,
+        shape = CircleShape,
+        color = pillColor,
+        shadowElevation = 4.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(210.dp)
-            .clickable(onClick = onCardClick),
+            .height(46.dp),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(R.drawable.hero_storybook),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            // Soft deep burgundy gradient scrim on left side so editorial serif text is razor sharp
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            0.0f to Color(0xFF4B0E18).copy(alpha = 0.94f),
-                            0.46f to Color(0xFF4B0E18).copy(alpha = 0.72f),
-                            0.78f to Color.Transparent,
-                        ),
-                    ),
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(0.58f)
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.SpaceBetween,
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 8.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f),
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.12f),
-                    border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.45f))),
-                ) {
-                    Text(
-                        text = "Featured Story",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
-                        color = Color(0xFFFFF4E8),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
-                }
-
-                Column {
-                    Text(
-                        text = story.title.resolve(lang),
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontFamily = FontFamily.Serif,
-                            fontWeight = FontWeight.Bold,
-                            lineHeight = 27.sp,
-                        ),
-                        color = Color(0xFFFFF7EE),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        text = story.synopsis.resolve(lang),
-                        style = MaterialTheme.typography.labelSmall.copy(lineHeight = 15.sp),
-                        color = Color(0xFFFFEEDD).copy(alpha = 0.85f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Surface(
-                    onClick = onReadClick,
-                    shape = CircleShape,
-                    color = Color(0xFFFAF2E8),
+                    color = Color.White.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.35f))),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = "Read Now",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFF4F111C),
-                        )
-                        Spacer(Modifier.width(5.dp))
                         Icon(
-                            KidoryIcons.ArrowRight,
+                            KidoryIcons.Sparkle,
                             contentDescription = null,
-                            tint = Color(0xFF4F111C),
-                            modifier = Modifier.size(14.dp),
+                            tint = Color(0xFFF5B041),
+                            modifier = Modifier.size(11.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "FEATURED",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp,
+                                fontSize = 10.sp,
+                            ),
+                            color = Color.White,
                         )
                     }
                 }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color(0xFFFFF7EE),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Read",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFFFFE7C8),
+                )
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    KidoryIcons.ArrowRight,
+                    contentDescription = null,
+                    tint = Color(0xFFFFE7C8),
+                    modifier = Modifier.size(14.dp),
+                )
             }
         }
     }
@@ -558,7 +576,6 @@ private fun CuratedCoverCard(
                 illustrationKey = story.illustrationKey,
                 modifier = Modifier.fillMaxSize(),
             )
-            // Top subtle scrim so white editorial title sits cleanly over painted sky
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
