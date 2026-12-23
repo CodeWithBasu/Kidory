@@ -389,6 +389,79 @@ object KidoryIcons {
         }
     }
 
+    val Bell: ImageVector by lazy {
+        vector("Bell") {
+            stroke(1.9f) {
+                moveTo(6f, 16f); horizontalLineTo(18f)
+                moveTo(7.5f, 16f); verticalLineTo(11f)
+                curveTo(7.5f, 8f, 9.4f, 6f, 12f, 6f)
+                curveTo(14.6f, 6f, 16.5f, 8f, 16.5f, 11f); verticalLineTo(16f)
+                moveTo(10.2f, 18.6f); curveTo(10.7f, 19.6f, 11.3f, 20f, 12f, 20f)
+                curveTo(12.7f, 20f, 13.3f, 19.6f, 13.8f, 18.6f)
+            }
+        }
+    }
+
+    val User: ImageVector by lazy {
+        vector("User") {
+            circle(12f, 8.2f, 3.6f, filled = false)
+            stroke(1.9f) {
+                moveTo(5f, 19.6f)
+                curveTo(5.8f, 15.9f, 8.5f, 14.2f, 12f, 14.2f)
+                curveTo(15.5f, 14.2f, 18.2f, 15.9f, 19f, 19.6f)
+            }
+        }
+    }
+
+    val Layers: ImageVector by lazy {
+        vector("Layers") {
+            stroke(1.9f) {
+                moveTo(12f, 4f); lineTo(20f, 8.5f); lineTo(12f, 13f); lineTo(4f, 8.5f); close()
+                moveTo(4f, 12.5f); lineTo(12f, 17f); lineTo(20f, 12.5f)
+                moveTo(4f, 16.2f); lineTo(12f, 20.5f); lineTo(20f, 16.2f)
+            }
+        }
+    }
+
+    val ArrowRight: ImageVector by lazy {
+        vector("ArrowRight") {
+            stroke(2f) {
+                moveTo(5f, 12f); horizontalLineTo(18.5f)
+                moveTo(13.5f, 7f); lineTo(19f, 12f); lineTo(13.5f, 17f)
+            }
+        }
+    }
+
+    val Eye: ImageVector by lazy {
+        vector("Eye") {
+            stroke(1.9f) {
+                moveTo(2.5f, 12f)
+                curveTo(5f, 7.2f, 8.2f, 5.8f, 12f, 5.8f)
+                curveTo(15.8f, 5.8f, 19f, 7.2f, 21.5f, 12f)
+                curveTo(19f, 16.8f, 15.8f, 18.2f, 12f, 18.2f)
+                curveTo(8.2f, 18.2f, 5f, 16.8f, 2.5f, 12f); close()
+            }
+            circle(12f, 12f, 2.5f, filled = true)
+        }
+    }
+
+    val ListenEar: ImageVector by lazy {
+        vector("ListenEar") {
+            stroke(1.9f) {
+                moveTo(8f, 10.5f)
+                curveTo(8f, 6.8f, 10.2f, 4.5f, 13.5f, 4.5f)
+                curveTo(16.6f, 4.5f, 18.8f, 6.8f, 18.8f, 10f)
+                curveTo(18.8f, 13.6f, 15.8f, 15f, 14.5f, 17.5f)
+                curveTo(13.7f, 19f, 12.2f, 20f, 10.6f, 20f)
+                curveTo(9f, 20f, 8f, 19f, 7.8f, 17.6f)
+                moveTo(11f, 10.5f)
+                curveTo(11f, 8.8f, 12f, 7.5f, 13.5f, 7.5f)
+                curveTo(15f, 7.5f, 15.8f, 8.8f, 15.8f, 10.2f)
+                curveTo(15.8f, 12f, 14f, 12.8f, 13f, 14.2f)
+            }
+        }
+    }
+
     private fun vector(name: String, build: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply(build).build()
 
