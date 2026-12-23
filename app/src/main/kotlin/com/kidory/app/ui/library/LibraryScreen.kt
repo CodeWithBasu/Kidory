@@ -74,6 +74,7 @@ fun LibraryScreen(
     onShareQuote: (SavedQuote) -> Unit,
     onDeleteQuote: (String) -> Unit,
     onThemeChange: (ReadingTheme) -> Unit,
+    onFollowSystemThemeChange: (Boolean) -> Unit,
     onLanguageChange: (StoryLanguage) -> Unit,
     onKidModeChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
@@ -226,7 +227,8 @@ fun LibraryScreen(
                             ) {
                                 Column(modifier = Modifier.padding(16.dp)) {
                                     Text("Reading Theme", style = MaterialTheme.typography.labelLarge, color = palette.textSecondary)
-                                    Spacer(Modifier.height(8.dp))
+                                    ToggleLine("Match Phone Dark Mode", "White in light mode • AMOLED black in dark mode", settings.followSystemTheme, onFollowSystemThemeChange)
+                                    Spacer(Modifier.height(6.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         ReadingTheme.entries.forEach { t ->
                                             val sel = t == settings.theme
