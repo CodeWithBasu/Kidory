@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
@@ -25,15 +26,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by app.repository.readerSettings.collectAsStateWithLifecycle()
-            LaunchedEffect(settings.theme) {
-                val style = if (settings.theme == ReadingTheme.DAYLIGHT) {
+            val systemDark = isSystemInDarkTheme()
+            val effectiveTheme = if (settings.followSystemTheme) {
+                if (systemDark) ReadingTheme.OLED else ReadingTheme.DAYLIGHT
+            } else {
+                settings.theme
+            }
+            LaunchedEffect(effectiveTheme) {
+                val style = if (effectiveTheme == ReadingTheme.DAYLIGHT) {
                     SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 } else {
                     SystemBarStyle.dark(Color.TRANSPARENT)
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            KidoryTheme(readingTheme = settings.theme) {
+            KidoryTheme(readingTheme = effectiveTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = KidoryThemeTokens.palette.surfaceBase,
