@@ -16,7 +16,7 @@ import kotlinx.serialization.json.Json
 
 @Serializable
 private data class StoredPrefs(
-    val theme: String = ReadingTheme.OBSIDIAN.name,
+    val theme: String = ReadingTheme.DAYLIGHT.name,
     val fontSizeSp: Int = 18,
     val brightness: Float = 0.92f,
     val textAlign: String = TextAlignMode.START.name,
@@ -91,7 +91,7 @@ class KeyStorePrefs(context: Context) {
                 StoryLanguage.entries.firstOrNull { it.name == name }
             }.toSet().ifEmpty { setOf(StoryLanguage.EN) }
             ReaderSettings(
-                theme = ReadingTheme.entries.firstOrNull { it.name == dto.theme } ?: ReadingTheme.OBSIDIAN,
+                theme = ReadingTheme.entries.firstOrNull { it.name == dto.theme } ?: ReadingTheme.DAYLIGHT,
                 fontSizeSp = dto.fontSizeSp.coerceIn(15, 26),
                 brightness = dto.brightness.coerceIn(0.25f, 1f),
                 textAlign = TextAlignMode.entries.firstOrNull { it.name == dto.textAlign } ?: TextAlignMode.START,
