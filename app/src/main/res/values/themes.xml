@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Kidory" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFFAF5EE</item>
+        <item name="android:windowBackground">#FFFFFFFF</item>
     </style>
 </resources>
