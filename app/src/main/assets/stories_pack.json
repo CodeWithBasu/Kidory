@@ -1,0 +1,888 @@
+{
+  "version": 2,
+  "stories": [
+    {
+      "id": "lantern_cuttack",
+      "title": {
+        "en": "The Lantern Over Cuttack",
+        "hi": "कटक का दीप",
+        "or": "କଟକର ଦୀପ"
+      },
+      "author": "Kidory Originals",
+      "world": "MYTHIC_EPICS",
+      "ageRatingLabel": "MYTHIC • ALL AGES",
+      "synopsis": {
+        "en": "Every Kartik Purnima, the Mahanadi carries a thousand tiny paper boats across silver mist. When an old bronze bell rings beyond the fog, Meera must decide whether to guard her grandmother's earthen lamp or follow the boatman's call.",
+        "hi": "हर कार्तिक पूर्णिमा पर महानदी चाँदी जैसी धुंध में हज़ारों कागज़ की नावें बहाती है। जब कोहरे के पार कोई पुरानी कांस्य घंटी बजती है, मीरा को तय करना है कि वह दादी के दीये की रक्षा करे या नाविक की पुकार का पीछा करे।",
+        "or": "ପ୍ରତି କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମାରେ ମହାନଦୀ ରୂପା କୁହୁଡ଼ି ଭିତରେ ହଜାର ହଜାର କାଗଜ ଡଙ୍ଗା ଭସାଇ ନିଏ। ଯେତେବେଳେ କୁହୁଡ଼ି ପାରିରୁ ପୁରୁଣା ପିତ୍ତଳ ଘଣ୍ଟି ବାଜେ, ମୀରାକୁ ବାଛିବାକୁ ପଡ଼ିବ — ଜେଜେମାଆଙ୍କ ମାଟି ଦୀପକୁ ଜଗିବ ନା ନାବିକଙ୍କ ଡାକ ଶୁଣିବ।"
+      },
+      "genres": ["Folklore", "Mythic", "Mystery"],
+      "illustrationKey": "lantern_cuttack",
+      "readMinutes": 8,
+      "contentRights": "Original Odia-folklore-inspired work authored for Kidory.",
+      "accentHex": "#F5B041",
+      "surfaceHex": "#3A2618",
+      "defaultAmbient": "FLUTE",
+      "startChapterId": "lc_ch1",
+      "chapters": [
+        {
+          "id": "lc_ch1",
+          "title": { "en": "Chapter 1: The Monsoon Lamp", "hi": "अध्याय 1: बरसात का दीया", "or": "ଅଧ୍ୟାୟ ୧: ବର୍ଷା ଦୀପ" },
+          "shortLabel": "River Steps",
+          "ambient": "FLUTE",
+          "particle": "FIREFLIES",
+          "sceneKey": "ridge_sunset",
+          "beats": [
+            {
+              "id": "lc_b1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Every Kartik Purnima, the Mahanadi carries a thousand tiny paper boats shimmering like spilled stars across the silver water.",
+                "hi": "हर कार्तिक पूर्णिमा को महानदी चाँदी से जल पर बिखरे तारों जैसी हज़ारों नन्हीं कागज़ की नावें बहा ले जाती है।",
+                "or": "ପ୍ରତି କାର୍ତ୍ତିକ ପୂର୍ଣ୍ଣିମାରେ ମହାନଦୀ ରୂପା ଜଳ ଉପରେ ବିଛାଡ଼ି ପଡ଼ିଥିବା ତାରା ପରି ହଜାର ହଜାର କାଗଜ ଡଙ୍ଗା ଭସାଇ ନିଏ।"
+              },
+              "haptic": "SOFT_TICK"
+            },
+            {
+              "id": "lc_b2",
+              "speakerRole": "ELDER",
+              "text": {
+                "en": "Grandmother cupped her palms around one warm clay diya. \"Keep this flame dry until dawn, Meera, and the river will remember our house.\"",
+                "hi": "दादी ने मिट्टी के एक नन्हें दीये को हथेलियों से ढककर कहा, \"भोर तक इस लौ को जलाए रखना मीरा, तो नदी हमारे घर को सदा याद रखेगी।\"",
+                "or": "ଜେଜେମାଆ ମାଟି ଦୀପଟିକୁ ହାତରେ ଘୋଡ଼ାଇ କହିଲେ, \"ସକାଳ ପର୍ଯ୍ୟନ୍ତ ଏହି ଶିଖାକୁ ସୁରକ୍ଷିତ ରଖ ମୀରା, ନଦୀ ଆମ ଘରକୁ ସବୁଦିନ ମନେ ରଖିବ।\""
+              },
+              "haptic": "SOFT_TICK"
+            },
+            {
+              "id": "lc_b3",
+              "speakerRole": "CHILD",
+              "text": {
+                "en": "\"Do we wait until sunrise,\" whispered Meera, watching ripples lap the stone steps, \"or follow the bronze bell calling across the mist?\"",
+                "hi": "\"क्या हम सूर्योदय तक रुकें,\" मीरा ने धीमे से पूछा, \"या धुंध के पार बजती कांस्य घंटी के पीछे चलें?\"",
+                "or": "\"ଆମେ ସୂର୍ଯ୍ୟୋଦୟ ପର୍ଯ୍ୟନ୍ତ ଅପେକ୍ଷା କରିବା କି,\" ମୀରା ଧୀରେ ପଚାରିଲା, \"ନା କୁହୁଡ଼ି ପାରିରୁ ଶୁଭୁଥିବା ପିତ୍ତଳ ଘଣ୍ଟି ଆଡ଼କୁ ଯିବା?\""
+              },
+              "haptic": "SOFT_TICK"
+            }
+          ],
+          "choices": [
+            {
+              "id": "lc_c1_bell",
+              "label": { "en": "Follow the bronze bell across the mist", "hi": "धुंध के पार कांस्य घंटी का पीछा करें", "or": "କୁହୁଡ଼ି ପାରିରେ ପିତ୍ତଳ ଘଣ୍ଟିକୁ ଅନୁସରଣ କରନ୍ତୁ" },
+              "subtitle": { "en": "Courage +1 • Board the quiet ferry", "hi": "साहस +1 • शांत नाव पर सवार हों", "or": "ସାହସ +୧ • ଶାନ୍ତ ଡଙ୍ଗାରେ ବସନ୍ତୁ" },
+              "nextChapterId": "lc_ch2_boat",
+              "setsFlag": "brave_crossing",
+              "statDeltaKey": "courage",
+              "statDeltaValue": 1,
+              "badge": "Brave"
+            },
+            {
+              "id": "lc_c1_lamp",
+              "label": { "en": "Guard the glowing lantern on the steps", "hi": "घाट की सीढ़ियों पर दीये की रक्षा करें", "or": "ଘାଟ ପାହାଚରେ ଦୀପଟିକୁ ଜଗି ରୁହନ୍ତୁ" },
+              "subtitle": { "en": "Wisdom +1 • Shelter the clay flame", "hi": "विवेक +1 • लौ को आँचल से बचाएँ", "or": "ଜ୍ଞାନ +୧ • ଦୀପ ଶିଖାକୁ ସୁରକ୍ଷିତ ରଖନ୍ତୁ" },
+              "nextChapterId": "lc_ch2_steps",
+              "setsFlag": "calm_vigil",
+              "statDeltaKey": "wisdom",
+              "statDeltaValue": 1,
+              "badge": "Calm"
+            }
+          ]
+        },
+        {
+          "id": "lc_ch2_boat",
+          "title": { "en": "Chapter 2: The Mist Boatman", "hi": "अध्याय 2: धुंध का नाविक", "or": "ଅଧ୍ୟାୟ ୨: କୁହୁଡ଼ିର ନାବିକ" },
+          "shortLabel": "Ferry Mist",
+          "ambient": "RAIN",
+          "particle": "RAIN",
+          "sceneKey": "rain_cavern",
+          "beats": [
+            {
+              "id": "lc_b4",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "An old wooden dinghy glided beside the steps without a splash. Its bow carried a tiny brass bell chiming softly with every heartbeat of the current.",
+                "hi": "एक पुरानी लकड़ी की नाव बिना छप-छप के घाट तक आ लगी। उसके अगले हिस्से पर लटकी पीतल की घंटी धारा के साथ धीमे बज रही थी।",
+                "or": "ଏକ ପୁରୁଣା କାଠ ଡଙ୍ଗା ନିଃଶବ୍ଦରେ ପାହାଚ ପାଖରେ ଲାଗିଲା। ତା' ଅଗରେ ଥିବା ପିତ୍ତଳ ଘଣ୍ଟିଟି ନଦୀ ସ୍ରୋତ ସହ ମିଶି ମଧୁର ସ୍ୱରରେ ବାଜୁଥିଲା।"
+              }
+            },
+            {
+              "id": "lc_b5",
+              "speakerRole": "ELDER",
+              "text": {
+                "en": "\"Only the brave row out when the sky hides its stars,\" the boatman smiled. \"Ahead lies the island shrine and the ancient bamboo pavilion.\"",
+                "hi": "\"केवल साहसी लोग ही तब नाव खेते हैं जब आसमान तारे छिपा लेता है,\" नाविक मुस्कुराया। \"आगे द्वीप मंदिर और बाँस का पुराना मंडप है।\"",
+                "or": "\"ଆକାଶ ଯେବେ ତାରା ଲୁଚାଏ, କେବଳ ସାହସୀମାନେ ହିଁ ଡଙ୍ଗା ବାହାନ୍ତି,\" ନାବିକ ହସି କହିଲେ। \"ଆଗରେ ଦ୍ୱୀପ ମନ୍ଦିର ଓ ବାଉଁଶ ମଣ୍ଡପ ଅଛି।\""
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "lc_c2b_shrine",
+              "label": { "en": "Steer toward the glowing island shrine", "hi": "चमकते द्वीप मंदिर की ओर बढ़ें", "or": "ଜଳୁଥିବା ଦ୍ୱୀପ ମନ୍ଦିର ଆଡ଼କୁ ଯାଆନ୍ତୁ" },
+              "subtitle": { "en": "Unlocks the Secret Boat when Courage ≥ 1", "hi": "साहस ≥ 1 पर गुप्त नाव खुलेगी", "or": "ସାହସ ≥ ୧ ହେଲେ ଗୁପ୍ତ ଡଙ୍ଗା ଖୋଲିବ" },
+              "nextChapterId": "lc_end_secret",
+              "minStatKey": "courage",
+              "minStatValue": 1,
+              "badge": "Secret",
+              "isSecretRoute": true
+            },
+            {
+              "id": "lc_c2b_dawn",
+              "label": { "en": "Ring the bell to guide lost paper boats", "hi": "खोई कागज़ नावों को रास्ता दिखाएँ", "or": "ହଜିଥିବା କାଗଜ ଡଙ୍ଗାକୁ ବାଟ ଦେଖାନ୍ତୁ" },
+              "subtitle": { "en": "Lead the morning chorus home", "hi": "प्रभात गीत को घर लाएँ", "or": "ପ୍ରଭାତ ସଙ୍ଗୀତକୁ ଘରକୁ ଆଣନ୍ତୁ" },
+              "nextChapterId": "lc_end_golden"
+            }
+          ]
+        },
+        {
+          "id": "lc_ch2_steps",
+          "title": { "en": "Chapter 2: Song of the Steps", "hi": "अध्याय 2: घाट के गीत", "or": "ଅଧ୍ୟାୟ ୨: ଘାଟର ଗୀତ" },
+          "shortLabel": "Warm Steps",
+          "ambient": "FLUTE",
+          "particle": "EMBERS",
+          "sceneKey": "camp_ember",
+          "beats": [
+            {
+              "id": "lc_b6",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Meera shielded the golden wick against sudden monsoon gusts. One by one, sleepy neighbors descended the wet steps to light their paper boats from her steadfast flame.",
+                "hi": "मीरा ने हवा के झोंकों से सुनहरी लौ को बचाया। एक-एक कर मोहल्ले के लोग गीली सीढ़ियों से उतरे और उसी लौ से अपनी नावें जलाईं।",
+                "or": "ମୀରା ପବନ ଝଟକାରୁ ସୁନେଲି ଶିଖାକୁ ସୁରକ୍ଷିତ ରଖିଲା। ଜଣ ଜଣ କରି ପଡ଼ୋଶୀମାନେ ଓଦା ପାହାଚରେ ଓହ୍ଲାଇ ସେହି ଦୀପରୁ ନିଜ ଡଙ୍ଗା ଜଳାଇଲେ।"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "lc_c2s_gold",
+              "label": { "en": "Release a shared garland of light", "hi": "रोशनी की साझा माला बहाएँ", "or": "ଆଲୋକର ମିଳିତ ମାଳ ଭସାନ୍ତୁ" },
+              "subtitle": { "en": "Warm the entire river bend", "hi": "पूरा घाट जगमगा दें", "or": "ସାରା ନଦୀ ତଟକୁ ଉଜ୍ଜ୍ୱଳ କରନ୍ତୁ" },
+              "nextChapterId": "lc_end_golden"
+            },
+            {
+              "id": "lc_c2s_quiet",
+              "label": { "en": "Sit with Grandmother until dawn breaks", "hi": "भोर होने तक दादी के पास बैठें", "or": "ସକାଳ ହେବା ଯାଏଁ ଜେଜେମାଆଙ୍କ ପାଖରେ ବସନ୍ତୁ" },
+              "subtitle": { "en": "Listen to the quiet monsoon fade", "hi": "बारिश के थमने की शांति सुनें", "or": "ବର୍ଷା ଥମିବାର ଶାନ୍ତି ଶୁଣନ୍ତୁ" },
+              "nextChapterId": "lc_end_quiet"
+            }
+          ]
+        },
+        {
+          "id": "lc_end_golden",
+          "title": { "en": "Ending: Keeper of the Dawn Lamp", "hi": "अंत: भोर के दीप की रक्षक", "or": "ଶେଷ: ପ୍ରଭାତ ଦୀପର ରକ୍ଷକ" },
+          "shortLabel": "Dawn Keeper",
+          "ambient": "FLUTE",
+          "particle": "FIREFLIES",
+          "sceneKey": "ridge_sunset",
+          "endingKind": "GOLDEN",
+          "endingTitle": { "en": "Keeper of the Dawn Lamp", "hi": "भोर के दीप की रक्षक", "or": "ପ୍ରଭାତ ଦୀପର ରକ୍ଷକ" },
+          "endingNote": { "en": "When morning cleared the mist, your single lamp still guided every boat safely home.", "hi": "सुबह जब कोहरा छँटा, आपका एक दीया हर नाव को सुरक्षित घर ले आया।", "or": "ସକାଳେ କୁହୁଡ଼ି ଛାଡ଼ିବା ପରେ ଆପଣଙ୍କ ଏକମାତ୍ର ଦୀପ ପ୍ରତ୍ୟେକ ଡଙ୍ଗାକୁ ଘରକୁ ବାଟ ଦେଖାଇଲା।" },
+          "beats": [
+            {
+              "id": "lc_be1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "When amber dawn lifted the river mist, hundreds of little lamps bobbed peacefully together beneath the temple spire. Grandmother rested her warm hand on Meera's shoulder.",
+                "hi": "जब सुनहरी भोर ने कोहरा हटाया, तो मंदिर के नीचे सैकड़ों नन्हें दीये साथ-साथ तैर रहे थे। दादी ने स्नेह से मीरा के कंधे पर हाथ रखा।",
+                "or": "ସୁନେଲି ସକାଳ କୁହୁଡ଼ି ହଟାଇବା ପରେ ମନ୍ଦିର ତଳେ ଶହ ଶହ ଦୀପ ଏକାଠି ଭାସୁଥିଲା। ଜେଜେମାଆ ସ୍ନେହରେ ମୀରା କାନ୍ଧରେ ହାତ ରଖିଲେ।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "lc_end_secret",
+          "title": { "en": "Secret Ending: The Golden Boita", "hi": "गुप्त अंत: स्वर्ण बोइत", "or": "ଗୁପ୍ତ ଶେଷ: ସୁବର୍ଣ୍ଣ ବୋଇତ" },
+          "shortLabel": "Golden Boita",
+          "ambient": "OCEAN",
+          "particle": "FIREFLIES",
+          "sceneKey": "starlight_den",
+          "isSecret": true,
+          "endingKind": "SECRET",
+          "endingTitle": { "en": "The Golden Boita", "hi": "स्वर्ण बोइत", "or": "ସୁବର୍ଣ୍ଣ ବୋଇତ" },
+          "endingNote": { "en": "Your courage revealed the legendary memory-ship of ancient mariners.", "hi": "आपके साहस ने प्राचीन नाविकों के पौराणिक स्मृति-जहाज़ को प्रकट किया।", "or": "ଆପଣଙ୍କ ସାହସ ପ୍ରାଚୀନ ସାଧବଙ୍କ ପୌରାଣିକ ସୁବର୍ଣ୍ଣ ବୋଇତକୁ ଉନ୍ମୋଚନ କଲା।" },
+          "beats": [
+            {
+              "id": "lc_be2",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Beyond the island reed bed floated a lantern-lit wooden boita adorned with marigold sails. Soft bansuri notes echoed across the water as the ancient mariners bowed in silent blessing.",
+                "hi": "द्वीप की सरकंडों के पार गेंदे के फूलों से सजी एक रोशन लकड़ी की नाव तैर रही थी। बाँसुरी की मधुर तान के बीच प्राचीन नाविकों ने मौन आशीर्वाद दिया।",
+                "or": "ଦ୍ୱୀପ କୂଳରେ ଗେଣ୍ଡୁ ଫୁଲରେ ସଜ୍ଜିତ ଏକ ଆଲୋକମୟ କାଠ ବୋଇତ ଭାସୁଥିଲା। ମଧୁର ବଂଶୀ ସ୍ୱର ଭିତରେ ପ୍ରାଚୀନ ସାଧବମାନେ ନୀରବ ଆଶୀର୍ବାଦ ଦେଲେ।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "lc_end_quiet",
+          "title": { "en": "Ending: Silver Ripples Home", "hi": "अंत: शांत लहरों की लोरी", "or": "ଶେଷ: ରୂପା ଢେଉର ଗୀତ" },
+          "shortLabel": "Quiet Ripples",
+          "ambient": "RAIN",
+          "particle": "DUST_MOTES",
+          "sceneKey": "forest_mist",
+          "endingKind": "BITTERSWEET",
+          "endingTitle": { "en": "Silver Ripples Home", "hi": "शांत लहरों की लोरी", "or": "ରୂପା ଢେଉର ଗୀତ" },
+          "endingNote": { "en": "Replay and follow the bronze bell to discover the Secret Golden Boita.", "hi": "गुप्त स्वर्ण बोइत खोजने के लिए दोबारा खेलें और कांस्य घंटी का पीछा करें।", "or": "ଗୁପ୍ତ ସୁବର୍ଣ୍ଣ ବୋଇତ ଖୋଜିବା ପାଇଁ ପୁଣି ପଢ଼ନ୍ତୁ ଏବଂ ପିତ୍ତଳ ଘଣ୍ଟିକୁ ଅନୁସରଣ କରନ୍ତୁ।" },
+          "beats": [
+            {
+              "id": "lc_be3",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Rain softened into a gentle lullaby along the stone steps. Meera drifted asleep smiling, certain the bell would ring for her again next Kartik Purnima.",
+                "hi": "पत्थर की सीढ़ियों पर बारिश एक मधुर लोरी जैसी बन गई। मीरा मुस्कुराते हुए सो गई, यह जानकर कि अगली पूर्णिमा पर घंटी फिर बजेगी।",
+                "or": "ପଥର ପାହାଚରେ ବର୍ଷା ଏକ ମଧୁର ନିଦ ଗୀତ ପରି ଶୁଭିଲା। ମୀରା ହସି ହସି ଶୋଇପଡ଼ିଲା, ଆସନ୍ତା ପୂର୍ଣ୍ଣିମାରେ ଘଣ୍ଟି ପୁଣି ବାଜିବ ବୋଲି ଜାଣି।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mountain_bear",
+      "title": {
+        "en": "The Boy and The Mountain Bear",
+        "hi": "लड़का और पहाड़ी भालू",
+        "or": "ପିଲାଟିଏ ଓ ପାହାଡ଼ି ଭାଲୁ"
+      },
+      "author": "Kidory Originals",
+      "world": "TINY_TALES",
+      "ageRatingLabel": "TINY TALES • AGES 3–7",
+      "synopsis": {
+        "en": "At the edge of a sleepy valley village, young Milo climbs beyond the pine line where clouds graze the ridge. When a towering Mountain Bear steps out holding a warm tin cup, every kindness reshapes the mountain's secret.",
+        "hi": "एक शांत घाटी गाँव के पास नन्हा मिलो देवदार के पेड़ों से ऊपर बादलों तक चढ़ गया। जब एक बड़ा पहाड़ी भालू गर्म चाय का कप लिए सामने आया, तो मिलो की हर दया ने पहाड़ का रहस्य बदल दिया।",
+        "or": "ଏକ ଶାନ୍ତ ଉପତ୍ୟକା ଗାଁ ପାଖରେ ସାନ ମିଲୋ ପାଇନ୍ ଗଛ ଉପରକୁ ଚଢ଼ିଗଲା। ଯେବେ ଗୋଟିଏ ବଡ଼ ପାହାଡ଼ି ଭାଲୁ ଗରମ ଚା' କପ୍ ଧରି ବାହାରିଲା, ତା'ର ପ୍ରତିଟି ଦୟା ପାହାଡ଼ର ରହସ୍ୟ ବଦଳାଇ ଦେଲା।"
+      },
+      "genres": ["Bedtime", "Fantasy", "Fable"],
+      "illustrationKey": "mountain_bear",
+      "readMinutes": 6,
+      "contentRights": "Original work created for Kidory.",
+      "accentHex": "#FFD166",
+      "surfaceHex": "#6B4334",
+      "defaultAmbient": "FOREST",
+      "startChapterId": "mb_ch1",
+      "chapters": [
+        {
+          "id": "mb_ch1",
+          "title": { "en": "Chapter 1: Above the Pines", "hi": "अध्याय 1: देवदार के पार", "or": "ଅଧ୍ୟାୟ ୧: ପାଇନ୍ ଗଛ ଉପରେ" },
+          "shortLabel": "Trailhead",
+          "ambient": "FOREST",
+          "particle": "DUST_MOTES",
+          "sceneKey": "forest_dawn",
+          "beats": [
+            {
+              "id": "mb_b1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Long time ago, in a quiet village at the foot of a tall mountain, young Milo climbed higher than ever and heard a soft, mossy rumble.",
+                "hi": "बहुत समय पहले एक ऊँचे पहाड़ के नीचे शांत गाँव में नन्हा मिलो पहले से ऊँचा चढ़ा और उसे एक मीठी सी गूँज सुनाई दी।",
+                "or": "ବହୁତ ଦିନ ତଳେ ଗୋଟିଏ ଉଚ୍ଚ ପାହାଡ଼ ତଳେ ସାନ ମିଲୋ ଉପରକୁ ଚଢ଼ିଲା ଆଉ ଗୋଟିଏ ମିଠା ଗୁଣୁଗୁଣୁ ଶବ୍ଦ ଶୁଣିଲା।"
+              }
+            },
+            {
+              "id": "mb_b2",
+              "speakerRole": "CHILD",
+              "text": {
+                "en": "Out stepped a golden Mountain Bear balancing a steaming red thermos of berry tea between two enormous paws.",
+                "hi": "पेड़ों के पीछे से एक सुनहरा पहाड़ी भालू निकला, जिसके बड़े पंजों में गर्म जामुन की चाय का लाल कप था।",
+                "or": "ଗଛ ପଛରୁ ସୁନେଲି ପାହାଡ଼ି ଭାଲୁଟିଏ ବାହାରିଲା, ତା' ପଞ୍ଜାରେ ଗରମ ଚା'ର ନାଲି କପ୍ ଥିଲା।"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "mb_c1_share",
+              "label": { "en": "Offer Milo's cinnamon biscuit", "hi": "मिलो का दालचीनी बिस्किट दें", "or": "ମିଲୋର ମିଠା ବିସ୍କୁଟ ଦିଅନ୍ତୁ" },
+              "subtitle": { "en": "Warm the silence with a gift", "hi": "मुस्कान और उपहार से दोस्ती बढ़ाएँ", "or": "ଛୋଟ ଉପହାରରେ ବନ୍ଧୁତା କରନ୍ତୁ" },
+              "nextChapterId": "mb_ch2_tea",
+              "setsFlag": "shared_tea",
+              "badge": "Kindness"
+            },
+            {
+              "id": "mb_c1_owl",
+              "label": { "en": "Help the tangled owl overhead", "hi": "उलझे हुए उल्लू की मदद करें", "or": "ଫସିଥିବା ପେଚାକୁ ସାହାଯ୍ୟ କରନ୍ତୁ" },
+              "subtitle": { "en": "Earn a shimmering silver feather", "hi": "चमकता चाँदी का पंख पाएँ", "or": "ଚମକୁଥିବା ରୂପା ପର ପାଆନ୍ତୁ" },
+              "nextChapterId": "mb_ch2_owl",
+              "setsFlag": "helped_owl",
+              "badge": "Curiosity"
+            }
+          ]
+        },
+        {
+          "id": "mb_ch2_tea",
+          "title": { "en": "Chapter 2: Steam & Cinnamon", "hi": "अध्याय 2: भाप और दालचीनी", "or": "ଅଧ୍ୟାୟ ୨: ବାଷ୍ପ ଓ ଚା'" },
+          "shortLabel": "Tea Camp",
+          "ambient": "FIRE",
+          "particle": "EMBERS",
+          "sceneKey": "camp_ember",
+          "beats": [
+            {
+              "id": "mb_b3",
+              "speakerRole": "ELDER",
+              "text": {
+                "en": "The bear poured sweet berry tea into an acorn cap. \"You are the first traveler in seven winters who stayed to share a smile.\"",
+                "hi": "भालू ने छोटे लकड़ी के प्याले में चाय डाली। \"सात सर्दियों में तुम पहले मुसाफिर हो जो ठहरकर मुस्कुराए।\"",
+                "or": "ଭାଲୁଟି ଛୋଟ କାଠ କପରେ ଚା' ଢାଳିଲା। \"ସାତ ଶୀତରେ ତୁମେ ପ୍ରଥମ ଯାତ୍ରୀ ଯିଏ ରହି ହସିଲ।\""
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "mb_c2_bell",
+              "label": { "en": "Ring the little sunset bell", "hi": "सूरज ढलने की नन्हीं घंटी बजाएँ", "or": "ସଞ୍ଜ ଘଣ୍ଟି ବଜାନ୍ତୁ" },
+              "nextChapterId": "mb_end_golden"
+            },
+            {
+              "id": "mb_c2_nap",
+              "label": { "en": "Watch clouds drift into twilight", "hi": "शाम के बादलों को देखते रहें", "or": "ମେଘ ଭାସିବା ଦେଖନ୍ତୁ" },
+              "nextChapterId": "mb_end_quiet"
+            }
+          ]
+        },
+        {
+          "id": "mb_ch2_owl",
+          "title": { "en": "Chapter 2: The Silver Feather", "hi": "अध्याय 2: चाँदी का पंख", "or": "ଅଧ୍ୟାୟ ୨: ରୂପା ପର" },
+          "shortLabel": "Cedar Bough",
+          "ambient": "FOREST",
+          "particle": "FIREFLIES",
+          "sceneKey": "forest_mist",
+          "beats": [
+            {
+              "id": "mb_b4",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Milo gently untied the kite string around the tiny barn owl's wing. In gratitude, the owl dropped a silver feather that glowed faintly in the mountain dusk.",
+                "hi": "मिलो ने धीरे से उल्लू के पंख से पतंग की डोर खोली। उल्लू ने खुशी से एक चमकता चाँदी का पंख मिलो की हथेली में गिरा दिया।",
+                "or": "ମିଲୋ ଧୀରେ ପେଚା ଡେଣାରୁ ସୁତା ଖୋଲିଲା। ପେଚା ଖୁସି ହୋଇ ଗୋଟିଏ ଚମକୁଥିବା ରୂପା ପର ଦେଇଗଲା।"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "mb_c2o_secret",
+              "label": { "en": "Open the hidden Starlight Den", "hi": "गुप्त तारों की गुफा खोलें", "or": "ଗୁପ୍ତ ତାରା ଗୁମ୍ଫା ଖୋଲନ୍ତୁ" },
+              "nextChapterId": "mb_end_secret",
+              "requiresFlag": "helped_owl",
+              "badge": "Secret",
+              "isSecretRoute": true
+            },
+            {
+              "id": "mb_c2o_home",
+              "label": { "en": "Walk down to the valley lights", "hi": "घाटी की रोशनी की ओर लौटें", "or": "ଗାଁ ଆଲୋକ ଆଡ଼କୁ ଫେରନ୍ତୁ" },
+              "nextChapterId": "mb_end_golden"
+            }
+          ]
+        },
+        {
+          "id": "mb_end_golden",
+          "title": { "en": "Ending: Keeper of the Ridge", "hi": "अंत: चोटी के रखवाले", "or": "ଶେଷ: ପାହାଡ଼ର ବନ୍ଧୁ" },
+          "shortLabel": "Golden Peak",
+          "ambient": "FIRE",
+          "particle": "EMBERS",
+          "sceneKey": "camp_ember",
+          "endingKind": "GOLDEN",
+          "endingTitle": { "en": "Keeper of the Ridge", "hi": "चोटी के रखवाले", "or": "ପାହାଡ଼ର ବନ୍ଧୁ" },
+          "endingNote": { "en": "Every autumn, two cozy lanterns shine above the pines.", "hi": "हर पतझड़ देवदार के ऊपर दो प्यारे लालटेन चमकते हैं।", "or": "ପ୍ରତି ଶରତରେ ପାଇନ୍ ଗଛ ଉପରେ ଦୁଇଟି ଦୀପ ଚମକେ।" },
+          "beats": [
+            {
+              "id": "mb_be1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Village windows blinked awake below like friendly stars as Milo headed home with a wooden acorn cup and a lifelong furry friend.",
+                "hi": "नीचे गाँव की खिड़कियाँ तारों जैसी जगमगाने लगीं और मिलो एक लकड़ी का प्याला और एक प्यारा दोस्त पाकर घर लौटा।",
+                "or": "ତଳେ ଗାଁ ଝରକାଗୁଡ଼ିକ ତାରା ପରି ଚମକିଲା ଆଉ ମିଲୋ ଖୁସିରେ ଘରକୁ ଫେରିଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "mb_end_secret",
+          "title": { "en": "Secret Ending: Lanterns of the Sky", "hi": "गुप्त अंत: आकाश के दीप", "or": "ଗୁପ୍ତ ଶେଷ: ଆକାଶର ଦୀପ" },
+          "shortLabel": "Sky Lanterns",
+          "ambient": "FOREST",
+          "particle": "FIREFLIES",
+          "sceneKey": "starlight_den",
+          "isSecret": true,
+          "endingKind": "SECRET",
+          "endingTitle": { "en": "Lanterns of the Sky", "hi": "आकाश के दीप", "or": "ଆକାଶର ଦୀପ" },
+          "endingNote": { "en": "Your kindness to the barn owl unlocked the hidden meadow above the clouds.", "hi": "उल्लू की मदद करने से बादलों के ऊपर का गुप्त बगीचा खुल गया।", "or": "ପେଚାକୁ ସାହାଯ୍ୟ କରିବାରୁ ମେଘ ଉପରର ଗୁପ୍ତ ଉଦ୍ୟାନ ଖୋଲିଗଲା।" },
+          "beats": [
+            {
+              "id": "mb_be2",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Fireflies nestled inside hanging glass lanterns, turning the night ridge into a sleepy storybook beneath the twinkling Milky Way.",
+                "hi": "काँच की लालटेन में जुगनू चमक उठे और पूरा पहाड़ तारों से सजी एक मीठी कहानी बन गया।",
+                "or": "କାଚ ଲଣ୍ଠନରେ ଜୁଜୁପୋକ ଚମକିଲେ ଆଉ ସାରା ପାହାଡ଼ ସୁନ୍ଦର ଗପଟିଏ ହୋଇଗଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "mb_end_quiet",
+          "title": { "en": "Ending: Goodnight Valley", "hi": "अंत: शुभ रात्रि घाटी", "or": "ଶେଷ: ଶୁଭ ରାତ୍ରି" },
+          "shortLabel": "Quiet Trail",
+          "ambient": "RAIN",
+          "particle": "SNOW",
+          "sceneKey": "forest_mist",
+          "endingKind": "BITTERSWEET",
+          "endingTitle": { "en": "Goodnight Valley", "hi": "शुभ रात्रि घाटी", "or": "ଶୁଭ ରାତ୍ରି" },
+          "endingNote": { "en": "Help the owl next time to unlock the Secret Starlight Den.", "hi": "अगली बार उल्लू की मदद करके गुप्त तारों की गुफा खोजें।", "or": "ଆରଥରକୁ ପେଚାକୁ ସାହାଯ୍ୟ କରି ଗୁପ୍ତ ଗୁମ୍ଫା ଖୋଲନ୍ତୁ।" },
+          "beats": [
+            {
+              "id": "mb_be3",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Twilight tucked the tall mountain in soft blue mist, and Milo whispered goodnight to the warm-hearted bear.",
+                "hi": "गोधूलि ने ऊँचे पहाड़ को नीली धुंध में सुला दिया और मिलो ने प्यारे भालू को शुभ रात्रि कहा।",
+                "or": "ସଞ୍ଜବେଳ ପାହାଡ଼କୁ ନୀଳ କୁହୁଡ଼ିରେ ଘୋଡ଼ାଇ ଦେଲା ଆଉ ମିଲୋ ଭାଲୁକୁ ଶୁଭ ରାତ୍ରି କହିଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yamuna_flute",
+      "title": {
+        "en": "The Flute by the Yamuna",
+        "hi": "यमुना तट की बाँसुरी",
+        "or": "ଯମୁନା କୂଳର ବଂଶୀ"
+      },
+      "author": "Kidory Originals",
+      "world": "MYTHIC_EPICS",
+      "ageRatingLabel": "MYTHIC • ALL AGES",
+      "synopsis": {
+        "en": "An original poetic evening retelling beside moonlit kadamba trees, where a single bansuri melody stills the river ripples and invites listeners to choose between song and stillness.",
+        "hi": "चाँदनी रात में कदंब के पेड़ों के नीचे एक मौलिक कथा, जहाँ बाँसुरी की एक तान नदी की लहरों को शांत कर देती है।",
+        "or": "ଜ୍ୟୋତ୍ସ୍ନା ରାତିରେ କଦମ୍ବ ଗଛ ତଳେ ଏକ ମୌଳିକ କଥା, ଯେଉଁଠି ବଂଶୀର ସୁର ନଦୀ ଢେଉକୁ ଶାନ୍ତ କରିଦିଏ।"
+      },
+      "genres": ["Mythic", "Bedtime", "Poetry"],
+      "illustrationKey": "yamuna_flute",
+      "readMinutes": 7,
+      "contentRights": "Original retelling inspired by public-domain classical motifs, written for Kidory.",
+      "isPublicDomainAdaptation": true,
+      "accentHex": "#F4A261",
+      "surfaceHex": "#3A1F2B",
+      "defaultAmbient": "FLUTE",
+      "startChapterId": "yf_ch1",
+      "chapters": [
+        {
+          "id": "yf_ch1",
+          "title": { "en": "Chapter 1: Silver Kadamba", "hi": "अध्याय 1: चाँदनी कदंब", "or": "ଅଧ୍ୟାୟ ୧: ଜ୍ୟୋତ୍ସ୍ନା କଦମ୍ବ" },
+          "shortLabel": "Riverbank",
+          "ambient": "FLUTE",
+          "particle": "FIREFLIES",
+          "sceneKey": "starlight_den",
+          "beats": [
+            {
+              "id": "yf_b1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Under the golden crescent moon, the Yamuna folded its silver ripples gently against fragrant kadamba roots as a distant bamboo flute floated across the breeze.",
+                "hi": "सुनहरे चाँद के नीचे यमुना की चाँदी जैसी लहरें कदंब की जड़ों को चूम रही थीं, तभी हवा में बाँसुरी की मधुर तान तैर उठी।",
+                "or": "ସୁନେଲି ଚାନ୍ଦ ତଳେ ଯମୁନାର ରୂପା ଢେଉ କଦମ୍ବ ଗଛ ଛୁଉଁଥିବା ବେଳେ ପବନରେ ବଂଶୀର ମଧୁର ସୁର ଭାସି ଆସିଲା।"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "yf_c1_answer",
+              "label": { "en": "Follow the melody to the lotus bend", "hi": "कमल मोड़ तक मधुर धुन का पीछा करें", "or": "ପଦ୍ମ ବାଙ୍କ ଆଡ଼କୁ ସୁର ଅନୁସରଣ କରନ୍ତୁ" },
+              "nextChapterId": "yf_end_golden",
+              "setsFlag": "followed_flute",
+              "badge": "Devotion"
+            },
+            {
+              "id": "yf_c1_listen",
+              "label": { "en": "Close eyes and listen in stillness", "hi": "आँखें मूँदकर मौन में सुनें", "or": "ଆଖି ବନ୍ଦ କରି ନୀରବରେ ଶୁଣନ୍ତୁ" },
+              "nextChapterId": "yf_end_secret",
+              "setsFlag": "kept_stillness",
+              "badge": "Serenity",
+              "isSecretRoute": true
+            }
+          ]
+        },
+        {
+          "id": "yf_end_golden",
+          "title": { "en": "Ending: Bank of Fireflies", "hi": "अंत: जुगनुओं का तट", "or": "ଶେଷ: ଜୁଜୁପୋକର ତଟ" },
+          "shortLabel": "Firefly Bank",
+          "ambient": "FLUTE",
+          "particle": "FIREFLIES",
+          "sceneKey": "ridge_sunset",
+          "endingKind": "GOLDEN",
+          "endingTitle": { "en": "Bank of Fireflies", "hi": "जुगनुओं का तट", "or": "ଜୁଜୁପୋକର ତଟ" },
+          "endingNote": { "en": "Joy multiplied across every lantern reflection along the river.", "hi": "नदी के हर दीप प्रतिबिंब में आनंद खिल उठा।", "or": "ନଦୀର ପ୍ରତିଟି ଆଲୋକରେ ଆନନ୍ଦ ଭରିଗଲା।" },
+          "beats": [
+            {
+              "id": "yf_be1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Lotus blossoms opened beneath the moon as peacocks nodded gently in the quiet grove, keeping the evening melody safely alive inside every listener's memory.",
+                "hi": "चाँदनी में कमल खिल उठे और मोर शांति से झूम उठे — वह संध्या गीत हर मन में सदा के लिए बस गया।",
+                "or": "ଜ୍ୟୋତ୍ସ୍ନାରେ ପଦ୍ମ ଫୁଟିଲା ଆଉ ସେହି ସନ୍ଧ୍ୟା ସୁର ସବୁଦିନ ପାଇଁ ମନରେ ରହିଗଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "yf_end_secret",
+          "title": { "en": "Secret Ending: The Silent Note", "hi": "गुप्त अंत: मौन का स्वर", "or": "ଗୁପ୍ତ ଶେଷ: ନୀରବ ସୁର" },
+          "shortLabel": "Silent Note",
+          "ambient": "OCEAN",
+          "particle": "DUST_MOTES",
+          "sceneKey": "starlight_den",
+          "isSecret": true,
+          "endingKind": "SECRET",
+          "endingTitle": { "en": "The Silent Note", "hi": "मौन का स्वर", "or": "ନୀରବ ସୁର" },
+          "endingNote": { "en": "True music lives in the peaceful pause between notes.", "hi": "सच्चा संगीत स्वरों के बीच की शांत चुप्पी में बसता है।", "or": "ସତ୍ୟ ସଙ୍ଗୀତ ସୁର ମଝିର ଶାନ୍ତ ନିସ୍ତବ୍ଧତାରେ ଥାଏ।" },
+          "beats": [
+            {
+              "id": "yf_be2",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Even the river wind held its breath. In that serene hush, every distant worry melted away like morning frost under warm gold light.",
+                "hi": "नदी की हवा भी मानो थम गई। उस गहरी शांति में हर चिंता सुबह की ओस की तरह घुल गई।",
+                "or": "ନଦୀ ପବନ ବି ଥମିଗଲା। ସେହି ଗଭୀର ଶାନ୍ତିରେ ସବୁ ଚିନ୍ତା ମିଳାଇ ଗଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "little_hippo",
+      "title": {
+        "en": "My Little Hippo",
+        "hi": "मेरा नन्हा दरियाई घोड़ा",
+        "or": "ମୋ ସାନ ଜଳହସ୍ତୀ"
+      },
+      "author": "Kidory Originals",
+      "world": "TINY_TALES",
+      "ageRatingLabel": "TINY TALES • AGES 3–7",
+      "synopsis": {
+        "en": "Where turquoise lilies sway, Pip finds a floating bamboo flute and makes friends with a shy little turtle.",
+        "hi": "फिरोजी कमल के बीच पिप को एक बाँस की बाँसुरी मिलती है और उसकी दोस्ती एक शर्मीले कछुए से हो जाती है।",
+        "or": "ନୀଳ ପଦ୍ମ ପାଖରେ ପିପ୍‌କୁ ଗୋଟିଏ ବାଉଁଶ ବଂଶୀ ମିଳେ ଆଉ ଗୋଟିଏ କଇଁଛ ସହ ତା'ର ବନ୍ଧୁତା ହୁଏ।"
+      },
+      "genres": ["Bedtime", "Fable", "Nature"],
+      "illustrationKey": "little_hippo",
+      "readMinutes": 5,
+      "contentRights": "Original work created for Kidory.",
+      "accentHex": "#73D2DE",
+      "surfaceHex": "#2C6B88",
+      "defaultAmbient": "OCEAN",
+      "startChapterId": "lh_ch1",
+      "chapters": [
+        {
+          "id": "lh_ch1",
+          "title": { "en": "Chapter 1: Ripples in the Reeds", "hi": "अध्याय 1: लहरों में सरसराहट", "or": "ଅଧ୍ୟାୟ ୧: ନଦୀରେ ଢେଉ" },
+          "shortLabel": "Lily Bend",
+          "ambient": "OCEAN",
+          "particle": "RAIN",
+          "sceneKey": "river_day",
+          "beats": [
+            {
+              "id": "lh_b1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Pip floated like a blueberry cloud beneath the willow shade when a sunny bamboo flute bumped gently against his grin.",
+                "hi": "पिप बेरी जैसे बादल की तरह पानी पर तैर रहा था कि तभी एक नन्हीं बाँसुरी उसकी नाक से आ टकराई।",
+                "or": "ପିପ୍ ନୀଳ ବାଦଲ ପରି ଭାସୁଥିଲା ବେଳେ ଗୋଟିଏ ବାଉଁଶ ବଂଶୀ ତା' ନାକରେ ଲାଗିଲା।"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "lh_c1_share",
+              "label": { "en": "Share a lotus leaf with the turtle", "hi": "कछुए के साथ कमल का पत्ता बाँटें", "or": "କଇଁଛ ସହ ପଦ୍ମ ପତ୍ର ବାଣ୍ଟନ୍ତୁ" },
+              "nextChapterId": "lh_end_secret",
+              "setsFlag": "shared_lotus",
+              "isSecretRoute": true,
+              "badge": "Sharing"
+            },
+            {
+              "id": "lh_c1_hum",
+              "label": { "en": "Hum a splashy lullaby to the frogs", "hi": "मेंढकों को मीठी लोरी सुनाएँ", "or": "ବେଙ୍ଗମାନଙ୍କୁ ମିଠା ଗୀତ ଶୁଣାନ୍ତୁ" },
+              "nextChapterId": "lh_end_golden"
+            }
+          ]
+        },
+        {
+          "id": "lh_end_golden",
+          "title": { "en": "Ending: Song of the Lagoon", "hi": "अंत: झील का संगीत", "or": "ଶେଷ: ହ୍ରଦର ଗୀତ" },
+          "shortLabel": "Lagoon Song",
+          "ambient": "OCEAN",
+          "particle": "DUST_MOTES",
+          "sceneKey": "river_day",
+          "endingKind": "GOLDEN",
+          "endingTitle": { "en": "Song of the Lagoon", "hi": "झील का संगीत", "or": "ହ୍ରଦର ଗୀତ" },
+          "endingNote": { "en": "Every frog clapped along to Pip's bedtime hum.", "hi": "हर मेंढक पिप की लोरी पर झूम उठा।", "or": "ସବୁ ବେଙ୍ଗ ପିପ୍ ଗୀତରେ ଖୁସି ହେଲେ।" },
+          "beats": [
+            {
+              "id": "lh_be1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Pip gave the biggest hippo yawn imaginable and drifted gently to sleep under peach evening clouds.",
+                "hi": "पिप ने प्यारी सी जम्हाई ली और गुलाबी बादलों के नीचे आराम से सो गया।",
+                "or": "ପିପ୍ ଗୋଟିଏ ବଡ଼ ହାଇ ମାରି ସୁନ୍ଦର ସଞ୍ଜ ମେଘ ତଳେ ଶୋଇପଡ଼ିଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "lh_end_secret",
+          "title": { "en": "Secret Ending: Rainbow Orchestra", "hi": "गुप्त अंत: इंद्रधनुषी संगीत", "or": "ଗୁପ୍ତ ଶେଷ: ଇନ୍ଦ୍ରଧନୁ ଗୀତ" },
+          "shortLabel": "Rainbow Cove",
+          "ambient": "RAIN",
+          "particle": "FIREFLIES",
+          "sceneKey": "starlight_den",
+          "isSecret": true,
+          "endingKind": "SECRET",
+          "endingTitle": { "en": "Rainbow Orchestra", "hi": "इंद्रधनुषी संगीत", "or": "ଇନ୍ଦ୍ରଧନୁ ଗୀତ" },
+          "endingNote": { "en": "Sharing unlocked the river's shimmering rainbow concert.", "hi": "बाँटने से नदी का इंद्रधनुषी संगीत खुल गया।", "or": "ବାଣ୍ଟିବାରୁ ନଦୀର ଇନ୍ଦ୍ରଧନୁ ସଙ୍ଗୀତ ଖୋଲିଗଲା।" },
+          "beats": [
+            {
+              "id": "lh_be2",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "The turtle tapped echoing pebbles while Pip played bamboo melodies under a bright mist rainbow.",
+                "hi": "कछुए ने पत्थरों पर ताल दी और पिप ने इंद्रधनुषी फुहारों के बीच बाँसुरी बजाई।",
+                "or": "କଇଁଛ ପଥର ବଜାଇଲା ଆଉ ପିପ୍ ଇନ୍ଦ୍ରଧନୁ ତଳେ ବଂଶୀ ବଜାଇଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forest_bird",
+      "title": {
+        "en": "Bird in the Forest",
+        "hi": "जंगल की नीली चिड़िया",
+        "or": "ଜଙ୍ଗଲର ନୀଳ ଚଢ଼େଇ"
+      },
+      "author": "Kidory Originals",
+      "world": "WONDER_SHELF",
+      "ageRatingLabel": "WONDER • AGES 8–12",
+      "synopsis": {
+        "en": "Kiko wakes to find the morning canopy mysteriously hushed. Trace the golden clues to restore the forest wind chime.",
+        "hi": "कीको जागकर देखती है कि पूरा जंगल अचानक शांत है। सुनहरे सुरागों का पीछा कर वन की घंटी वापस लौटाएँ।",
+        "or": "କିକୋ ଉଠି ଦେଖେ ସାରା ଜଙ୍ଗଲ ନିରବ ଅଛି। ସୁନେଲି ସଙ୍କେତ ଖୋଜି ଜଙ୍ଗଲ ଘଣ୍ଟି ଫେରାଇ ଆଣନ୍ତୁ।"
+      },
+      "genres": ["Mystery", "Adventure", "Fantasy"],
+      "illustrationKey": "forest_bird",
+      "readMinutes": 7,
+      "contentRights": "Original work created for Kidory.",
+      "accentHex": "#2EC4B6",
+      "surfaceHex": "#7A4815",
+      "defaultAmbient": "FOREST",
+      "startChapterId": "fb_ch1",
+      "chapters": [
+        {
+          "id": "fb_ch1",
+          "title": { "en": "Chapter 1: The Hushed Canopy", "hi": "अध्याय 1: शांत जंगल", "or": "ଅଧ୍ୟାୟ ୧: ନିରବ ଜଙ୍ଗଲ" },
+          "shortLabel": "Oak Nest",
+          "ambient": "FOREST",
+          "particle": "DUST_MOTES",
+          "sceneKey": "forest_dawn",
+          "beats": [
+            {
+              "id": "fb_b1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Every dawn Kiko's crest caught the first ray of sun — except today even the wind held its breath beside a tiny brass key on the oak stump.",
+                "hi": "हर सुबह सूरज की पहली किरण कीको को छूती थी, पर आज हवा भी थम गई और एक नन्हीं पीतल की चाबी तने पर चमकी।",
+                "or": "ପ୍ରତି ସକାଳେ ସୂର୍ଯ୍ୟ କିରଣ କିକୋକୁ ଛୁଏଁ, କିନ୍ତୁ ଆଜି ପବନ ବି ଥମିଗଲା ଆଉ ଗୋଟିଏ ପିତ୍ତଳ ଚାବି ଚମକିଲା।"
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "fb_c1_feather",
+              "label": { "en": "Inspect the dusted blue feather", "hi": "सुनहरे नीले पंख की जाँच करें", "or": "ସୁନେଲି ନୀଳ ପରକୁ ଦେଖନ୍ତୁ" },
+              "nextChapterId": "fb_end_secret",
+              "isSecretRoute": true,
+              "badge": "Clue"
+            },
+            {
+              "id": "fb_c1_bell",
+              "label": { "en": "Fly straight to Bell Tree", "hi": "सीधे घंटी वृक्ष की ओर उड़ें", "or": "ସିଧା ଘଣ୍ଟି ଗଛ ଆଡ଼କୁ ଉଡ଼ନ୍ତୁ" },
+              "nextChapterId": "fb_end_golden"
+            }
+          ]
+        },
+        {
+          "id": "fb_end_golden",
+          "title": { "en": "Ending: Chorus Restored", "hi": "अंत: लौट आया प्रभात गीत", "or": "ଶେଷ: ଫେରିଲା ପ୍ରଭାତ ଗୀତ" },
+          "shortLabel": "Bell Tree",
+          "ambient": "FOREST",
+          "particle": "DUST_MOTES",
+          "sceneKey": "ridge_sunset",
+          "endingKind": "GOLDEN",
+          "endingTitle": { "en": "Chorus Restored", "hi": "लौट आया प्रभात गीत", "or": "ଫେରିଲା ପ୍ରଭାତ ଗୀତ" },
+          "endingNote": { "en": "One brave note woke the entire woodland.", "hi": "एक साहसी स्वर ने पूरा जंगल जगा दिया।", "or": "ଗୋଟିଏ ସାହସୀ ସୁର ସାରା ଜଙ୍ଗଲକୁ ଜଗାଇ ଦେଲା।" },
+          "beats": [
+            {
+              "id": "fb_be1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Clear brass ripples echoed across golden leaves as sparrows tumbled cheering out of every nest.",
+                "hi": "पीतल की मीठी झंकार सुनहरे पत्तों से गूँज उठी और हर घोंसले से चहचहाहट लौट आई।",
+                "or": "ପିତ୍ତଳର ମଧୁର ଶବ୍ଦ ସୁନେଲି ପତ୍ରରେ ଖେଳିଗଲା ଆଉ ସବୁ ଚଢ଼େଇ ଗାଇ ଉଠିଲେ।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "fb_end_secret",
+          "title": { "en": "Secret Ending: Choir of Oaks", "hi": "गुप्त अंत: देवदार का कोरस", "or": "ଗୁପ୍ତ ଶେଷ: ବନର ସଙ୍ଗୀତ" },
+          "shortLabel": "Secret Choir",
+          "ambient": "VINTAGE",
+          "particle": "FIREFLIES",
+          "sceneKey": "starlight_den",
+          "isSecret": true,
+          "endingKind": "SECRET",
+          "endingTitle": { "en": "Choir of Oaks", "hi": "देवदार का कोरस", "or": "ବନର ସଙ୍ଗୀତ" },
+          "endingNote": { "en": "The feather revealed an ancient etched lullaby inside the mossy well.", "hi": "नीले पंख ने पुराने कुएँ में छिपा गीत प्रकट कर दिया।", "or": "ନୀଳ ପର ପୁରୁଣା କୂଅରେ ଲୁଚିଥିବା ଗୀତ ଖୋଲିଦେଲା।" },
+          "beats": [
+            {
+              "id": "fb_be2",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Glowing notes drifted up from the stone well, teaching even the midnight breeze to hum in harmony.",
+                "hi": "पुराने कुएँ से चमकते स्वर उठे और आधी रात की हवा को भी गीत सिखा गए।",
+                "or": "ପୁରୁଣା କୂଅରୁ ଚମକୁଥିବା ସୁର ବାହାରି ରାତି ପବନକୁ ଗୀତ ଶିଖାଇଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "observatory_midnight",
+      "title": {
+        "en": "Signal at the Observatory",
+        "hi": "वेधशाला का अंतिम संकेत",
+        "or": "ତାରାଶାଳାର ଶେଷ ସଙ୍କେତ"
+      },
+      "author": "Kidory Originals",
+      "world": "AFTER_DARK",
+      "ageRatingLabel": "AFTER DARK • 16+",
+      "synopsis": {
+        "en": "On a snow-quiet cliffside, night archivist Nora picks up a warm three-note pulse coming from a telescope retired thirty years ago. Answer it — or log it away before sunrise.",
+        "hi": "बर्फीली चट्टान पर स्थित वेधशाला में रात्रि शोधकर्ता नोरा को तीस साल पुरानी बंद दूरबीन से एक रहस्यमय ध्वनि संकेत मिलता है।",
+        "or": "ବରଫିଆ ପାହାଡ଼ର ତାରାଶାଳାରେ ରାତିର ଗବେଷିକା ନୋରାଙ୍କୁ ତିରିଶ ବର୍ଷର ପୁରୁଣା ଦୂରବୀକ୍ଷଣରୁ ଏକ ଅଜବ ସଙ୍କେତ ମିଳେ।"
+      },
+      "genres": ["Sci-Fi", "Mystery", "Late Night"],
+      "illustrationKey": "clockwork_door",
+      "readMinutes": 9,
+      "contentRights": "Original late-night fiction authored for Kidory.",
+      "accentHex": "#8B9DFF",
+      "surfaceHex": "#201D2C",
+      "defaultAmbient": "VINTAGE",
+      "startChapterId": "om_ch1",
+      "chapters": [
+        {
+          "id": "om_ch1",
+          "title": { "en": "Chapter 1: 02:14 AM Pulse", "hi": "अध्याय 1: रात 02:14 का संकेत", "or": "ଅଧ୍ୟାୟ ୧: ରାତି ୦୨:୧୪ ସଙ୍କେତ" },
+          "shortLabel": "Dome Console",
+          "ambient": "VINTAGE",
+          "particle": "SNOW",
+          "sceneKey": "vintage_hall",
+          "beats": [
+            {
+              "id": "om_b1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Snow tapped lazily against the brass dome. On the amber oscilloscope, three patient chords repeated every forty seconds — matching no satellite catalogued on Earth.",
+                "hi": "बर्फ धीमे से पीतल के गुंबद पर गिर रही थी। पीले मॉनिटर पर हर चालीस सेकंड में तीन शांत स्वर उभर रहे थे, जो किसी ज्ञात उपग्रह से मेल नहीं खाते थे।",
+                "or": "ବରଫ ଧୀରେ ପିତ୍ତଳ ଗମ୍ବୁଜ ଉପରେ ପଡ଼ୁଥିଲା। ମନିଟରରେ ପ୍ରତି ଚାଳିଶ ସେକେଣ୍ଡରେ ତିନୋଟି ଶାନ୍ତ ସଙ୍କେତ ଆସୁଥିଲା।"
+              }
+            },
+            {
+              "id": "om_b2",
+              "speakerRole": "CHARACTER",
+              "text": {
+                "en": "\"If I echo the middle tone,\" Nora murmured, her coffee cooling beside the key switch, \"someone out there might realize we never stopped listening.\"",
+                "hi": "\"अगर मैं बीच वाला स्वर वापस भेज दूँ,\" नोरा ने धीमे कहा, \"तो शायद कोई समझ जाए कि हमने सुनना कभी बंद नहीं किया।\"",
+                "or": "\"ଯଦି ମୁଁ ମଝି ସୁରଟି ଫେରାଇ ଦିଏ,\" ନୋରା ଧୀରେ କହିଲା, \"ତେବେ କେହି ବୁଝିପାରିବେ ଯେ ଆମେ ଶୁଣିବା ବନ୍ଦ କରିନୁ।\""
+              }
+            }
+          ],
+          "choices": [
+            {
+              "id": "om_c1_reply",
+              "label": { "en": "Echo the middle tone back into orbit", "hi": "बीच वाला स्वर अंतरिक्ष में वापस भेजें", "or": "ମଝି ସୁରଟିକୁ ମହାକାଶକୁ ଫେରାଇ ଦିଅନ୍ତୁ" },
+              "subtitle": { "en": "Open the sealed copper frequency", "hi": "बंद ताम्र आवृत्ति खोलें", "or": "ବନ୍ଦ ତମ୍ବା ତରଙ୍ଗ ଖୋଲନ୍ତୁ" },
+              "nextChapterId": "om_end_secret",
+              "isSecretRoute": true,
+              "badge": "Signal"
+            },
+            {
+              "id": "om_c1_archive",
+              "label": { "en": "Preserve the tape silently until dawn", "hi": "सुबह तक रिकॉर्डिंग को सुरक्षित रखें", "or": "ସକାଳ ଯାଏଁ ରେକର୍ଡିଂକୁ ସୁରକ୍ଷିତ ରଖନ୍ତୁ" },
+              "nextChapterId": "om_end_quiet"
+            }
+          ]
+        },
+        {
+          "id": "om_end_secret",
+          "title": { "en": "Secret Ending: Reply From Tomorrow", "hi": "गुप्त अंत: कल से उत्तर", "or": "ଗୁପ୍ତ ଶେଷ: ଆସନ୍ତାକାଲିର ଉତ୍ତର" },
+          "shortLabel": "Orbit Reply",
+          "ambient": "OCEAN",
+          "particle": "FIREFLIES",
+          "sceneKey": "starlight_den",
+          "isSecret": true,
+          "endingKind": "SECRET",
+          "endingTitle": { "en": "Reply From Tomorrow", "hi": "कल से उत्तर", "or": "ଆସନ୍ତାକାଲିର ଉତ୍ତର" },
+          "endingNote": { "en": "Answering the chord revealed an old weather probe carrying a human greeting.", "hi": "उत्तर देने पर एक पुराने यान का मानवीय संदेश मिला।", "or": "ଉତ୍ତର ଦେବାରୁ ଏକ ପୁରୁଣା ଯାନର ମାନବିକ ସନ୍ଦେଶ ମିଳିଲା।" },
+          "beats": [
+            {
+              "id": "om_be1",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Forty seconds later, static parted like silk: a soft piano note drifted home from a forgotten probe built by Nora's own grandfather, still thanking the night sky for listening.",
+                "hi": "चालीस सेकंड बाद धुंधली आवाज साफ़ हुई — एक पुराने यान से शांत पियानो स्वर लौटा, जिसे खुद नोरा के दादाजी ने बनाया था।",
+                "or": "ଚାଳିଶ ସେକେଣ୍ଡ ପରେ ସ୍ୱର ପରିଷ୍କାର ହେଲା — ନୋରାଙ୍କ ଜେଜେବାପାଙ୍କ ପୁରୁଣା ଯାନରୁ ଏକ ଶାନ୍ତ ସଙ୍ଗୀତ ଫେରିଆସିଲା।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        },
+        {
+          "id": "om_end_quiet",
+          "title": { "en": "Ending: Coffee Before Sunrise", "hi": "अंत: सूर्योदय से पहले कॉफी", "or": "ଶେଷ: ସୂର୍ଯ୍ୟୋଦୟ ଆଗରୁ କଫି" },
+          "shortLabel": "Quiet Dawn",
+          "ambient": "RAIN",
+          "particle": "SNOW",
+          "sceneKey": "forest_mist",
+          "endingKind": "BITTERSWEET",
+          "endingTitle": { "en": "Coffee Before Sunrise", "hi": "सूर्योदय से पहले कॉफी", "or": "ସୂର୍ଯ୍ୟୋଦୟ ଆଗରୁ କଫି" },
+          "endingNote": { "en": "Replay and echo the middle tone to unlock the hidden Orbit Reply.", "hi": "गुप्त उत्तर खोजने के लिए बीच वाला स्वर वापस भेजें।", "or": "ଗୁପ୍ତ ଉତ୍ତର ପାଇଁ ମଝି ସୁରଟିକୁ ଫେରାଇ ଦିଅନ୍ତୁ।" },
+          "beats": [
+            {
+              "id": "om_be2",
+              "speakerRole": "NARRATOR",
+              "text": {
+                "en": "Nora labeled the cassette in neat fountain ink and watched violet dawn paint the ridge. Some mysteries stay warmer when left humming softly in the dark.",
+                "hi": "नोरा ने कैसेट पर सुंदर लिखावट में तारीख लिखी और भोर को देखा। कुछ रहस्य शांत अंधेरे में ही अधिक मधुर लगते हैं।",
+                "or": "ନୋରା ଟେପ୍ ଉପରେ ତାରିଖ ଲେଖିଲା ଆଉ ସକାଳକୁ ଚାହିଁ ରହିଲା। କିଛି ରହସ୍ୟ ନିରବତାରେ ବେଶୀ ସୁନ୍ଦର ଲାଗେ।"
+              },
+              "haptic": "DOUBLE_PULSE"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
