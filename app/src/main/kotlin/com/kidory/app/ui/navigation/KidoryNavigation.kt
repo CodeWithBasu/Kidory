@@ -323,7 +323,11 @@ fun KidoryNavigation(app: KidoryApplication) {
                     },
                     onThemeChange = { theme ->
                         app.hapticEngine.subtleTick()
-                        app.repository.updateSettings { it.copy(theme = theme) }
+                        app.repository.updateSettings { it.copy(theme = theme, followSystemTheme = false) }
+                    },
+                    onFollowSystemThemeChange = { follow ->
+                        app.hapticEngine.subtleTick()
+                        app.repository.updateSettings { it.copy(followSystemTheme = follow) }
                     },
                     onLanguageChange = { lang ->
                         app.hapticEngine.subtleTick()
