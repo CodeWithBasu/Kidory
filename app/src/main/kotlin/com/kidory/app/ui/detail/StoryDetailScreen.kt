@@ -22,13 +22,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,10 +46,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,11 +63,13 @@ import com.kidory.app.ui.components.storyCoverRes
 import com.kidory.app.ui.theme.parseHexColor
 
 /**
- * Seamless parallax + shadow-blend Story Detail Screen:
- * - Pinned hero artwork behind scroll content (zero spillover seam line!)
- * - Soft feathered gradient melts into stratified earthy soil & stones Canvas texture
- * - Dynamic scroll-driven parallax shift, subtle zoom, and deepening shadow blend
- * - Safe status-bar inset floating top bar that never collides with clock/battery icons
+ * Exact luxury Story Details screen matching media_1798044542024_1c561a92.jpg:
+ * - Centered "Story Details" header with circular translucent Back & More buttons
+ * - Pinned clipToBounds parallax artwork with smooth deepening shadow blend (zero seam line)
+ * - Centered bold serif title, author line, frosted lowercase genre chips
+ * - Hairline-framed 3-stat row (Read · Loved · Parts)
+ * - Editorial drop-cap synopsis paragraph over stratified earthy/mood backdrop
+ * - Floating side-by-side Preview / Read & vibrant Listen pill buttons
  */
 @Composable
 fun StoryDetailScreen(
@@ -79,28 +82,38 @@ fun StoryDetailScreen(
     onOpenMapClick: () -> Unit,
 ) {
     val story = state.story ?: return
-    val earthSurface = parseHexColor(story.surfaceHex, Color(0xFF724937))
-    val chipDark = Color(0xFF3E261C).copy(alpha = 0.68f)
+    val baseTint = parseHexColor(story.surfaceHex, Color(0xFF4F2F28))
+    // Deepen slightly for luxury editorial contrast matching the Book Details reference
+    val deepSurface = lerp(baseTint, Color(0xFF150E1E), 0.36f)
+    val deeperBottom = lerp(deepSurface, Color(0xFF0A0810), 0.42f)
+    val frostedPill = Color.White.copy(alpha = 0.14f)
+    val listenAccent = Color(0xFF6E62F5) // Luminous periwinkle-indigo matching reference Listen pill
+
     val scrollState = rememberScrollState()
     var expandedSynopsis by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
 
     val scrollPx = scrollState.value.toFloat()
-    val isLightSky = story.illustrationKey in setOf("mountain_bear", "little_hippo", "forest_bird")
     val topBarAlpha = (scrollPx / 260f).coerceIn(0f, 0.88f)
     val shadowBlendAlpha = (scrollPx / 520f).coerceIn(0f, 0.62f)
-    val iconTint = if (isLightSky && topBarAlpha < 0.45f) Color(0xFF1F1A14) else Color.White
+    val lang = state.activeLanguage
+    val synopsis = story.synopsis.resolve(lang)
 
-    Box(modifier = Modifier.fillMaxSize().background(earthSurface)) {
-        // 1. Pinned Hero Illustration Layer (strictly clipped, drifts smoothly at 0.35x speed!)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(deepSurface, deeperBottom))),
+    ) {
+        // 1. Pinned Hero Illustration (strictly clipped, smooth parallax & deepening shadow blend)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(480.dp)
+                .height(470.dp)
                 .clipToBounds(),
         ) {
             Image(
                 painter = painterResource(storyCoverRes(story.illustrationKey)),
-                contentDescription = story.title.resolve(state.activeLanguage),
+                contentDescription = story.title.resolve(lang),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
@@ -108,65 +121,60 @@ fun StoryDetailScreen(
                         val scale = 1.03f + (scrollPx / 2_800f).coerceIn(0f, 0.10f)
                         scaleX = scale
                         scaleY = scale
-                        translationY = -scrollPx * 0.35f
+                        translationY = -scrollPx * 0.32f
                     },
             )
-
-            // Dynamic deepening shadow blend as content rises over the artwork
+            // Deepening shadow blend on scroll
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF1A0E0A).copy(alpha = shadowBlendAlpha)),
+                    .background(Color(0xFF0F0A14).copy(alpha = shadowBlendAlpha)),
             )
-
-            // Bottom subtle ambient anchor so the artwork melts warmly before the scroll transition
+            // Bottom soft vignette into deepSurface
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(170.dp)
+                    .height(175.dp)
                     .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
                             0.0f to Color.Transparent,
-                            0.55f to earthSurface.copy(alpha = 0.50f),
-                            1.0f to earthSurface,
+                            0.55f to deepSurface.copy(alpha = 0.56f),
+                            1.0f to deepSurface,
                         ),
                     ),
             )
         }
 
-        // 2. Scrollable Foreground Content Sheet rising cleanly over the pinned artwork
+        // 2. Scrollable Story Details Body rising seamlessly over pinned art
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState),
         ) {
-            // Transparent window letting the hero artwork shine cleanly
-            Spacer(Modifier.height(290.dp))
+            Spacer(Modifier.height(272.dp))
 
-            // Feathered shadow-blend transition zone (eliminates any hard seam line forever!)
+            // Feathered shadow-blend transition zone (zero seam line!)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(126.dp)
+                    .height(122.dp)
                     .background(
                         Brush.verticalGradient(
                             0.00f to Color.Transparent,
-                            0.32f to earthSurface.copy(alpha = 0.28f),
-                            0.64f to earthSurface.copy(alpha = 0.78f),
-                            1.00f to earthSurface,
+                            0.35f to deepSurface.copy(alpha = 0.35f),
+                            0.72f to deepSurface.copy(alpha = 0.85f),
+                            1.00f to deepSurface,
                         ),
                     ),
             )
 
-            // Earthy Soil & Stones layered content backdrop
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(earthSurface),
+                    .background(Brush.verticalGradient(listOf(deepSurface, deeperBottom))),
             ) {
-                EarthSoilStrataCanvas(
-                    baseColor = earthSurface,
+                SubtleSoilStrataCanvas(
                     isEarthyStory = story.illustrationKey == "mountain_bear" || story.illustrationKey == "forest_bird",
                     modifier = Modifier.matchParentSize(),
                 )
@@ -174,166 +182,147 @@ fun StoryDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
                         .padding(horizontal = 24.dp)
-                        .padding(bottom = 28.dp),
+                        .padding(bottom = 128.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = story.title.resolve(state.activeLanguage),
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontSize = 31.sp,
-                                lineHeight = 36.sp,
-                                fontWeight = FontWeight.Bold,
-                                shadow = Shadow(
-                                    color = Color.Black.copy(alpha = 0.28f),
-                                    offset = Offset(0f, 2f),
-                                    blurRadius = 8f,
-                                ),
+                    // Centered bold editorial Serif title
+                    Text(
+                        text = story.title.resolve(lang),
+                        style = MaterialTheme.typography.displaySmall.copy(
+                            fontFamily = FontFamily.Serif,
+                            fontSize = 33.sp,
+                            lineHeight = 39.sp,
+                            fontWeight = FontWeight.Bold,
+                            shadow = Shadow(
+                                color = Color.Black.copy(alpha = 0.36f),
+                                offset = Offset(0f, 3f),
+                                blurRadius = 10f,
                             ),
-                            color = Color.White,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(Modifier.width(14.dp))
-                        Surface(
-                            onClick = onAudioPreviewToggle,
-                            shape = CircleShape,
-                            color = if (state.isAmbientPlaying) Color(0xFFF5B041) else Color(0xFF231F1D),
-                            shadowElevation = 8.dp,
-                            modifier = Modifier.size(58.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (state.isAmbientPlaying) KidoryIcons.VolumeOn else KidoryIcons.ListenEar,
-                                    contentDescription = "Listen ambient preview",
-                                    tint = if (state.isAmbientPlaying) Color(0xFF231F1D) else Color.White,
-                                    modifier = Modifier.size(27.dp),
-                                )
-                            }
-                        }
-                    }
+                        ),
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
                     Spacer(Modifier.height(6.dp))
+
                     Text(
                         text = "by ${story.author}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.80f),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                        color = Color.White.copy(alpha = 0.78f),
+                        textAlign = TextAlign.Center,
                     )
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(18.dp))
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        story.genres.take(3).forEach { genre ->
+                    // Centered frosted lowercase genre pill chips matching reference
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        story.genres.take(4).forEach { genre ->
                             Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = chipDark,
+                                shape = CircleShape,
+                                color = frostedPill,
                             ) {
                                 Text(
-                                    text = genre,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = Color.White,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                    text = genre.lowercase(),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = Color.White.copy(alpha = 0.92f),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                                 )
                             }
                         }
                     }
 
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(20.dp))
 
-                    val unlocked = state.progress?.unlockedEndingIds?.size ?: 0
-                    val readStat = if (story.id == "mountain_bear") "1.2M Read" else "${story.readMinutes} min Read"
-                    val lovedStat = if (story.id == "mountain_bear") "42K Loved" else story.world.label
+                    // Hairline-framed 3-stat row (Read · Loved · Parts)
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.14f), thickness = 1.dp)
+                    val readStat = if (story.id == "mountain_bear") "1.2M read" else "${story.readMinutes}m read"
+                    val lovedStat = if (story.id == "mountain_bear") "42k loved" else story.world.label
+                    val partsStat = "${story.chapters.size} Parts"
                     Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        DetailStat(KidoryIcons.Eye, readStat)
+                        DetailStat(KidoryIcons.Heart, lovedStat)
+                        DetailStat(KidoryIcons.Grid, partsStat)
+                    }
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.14f), thickness = 1.dp)
+
+                    Spacer(Modifier.height(20.dp))
+
+                    // Editorial Drop-Cap synopsis paragraph matching Image 1
+                    DropCapParagraph(
+                        text = synopsis,
+                        expanded = expandedSynopsis,
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        InlineStat(KidoryIcons.Eye, readStat)
-                        InlineStat(KidoryIcons.Heart, lovedStat)
-                        InlineStat(KidoryIcons.Bookmark, "$unlocked/${story.totalEndings} Endings")
+                        Text(
+                            text = if (expandedSynopsis) "see less" else "see more",
+                            style = MaterialTheme.typography.labelMedium.copy(textDecoration = TextDecoration.Underline),
+                            color = Color.White.copy(alpha = 0.78f),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { expandedSynopsis = !expandedSynopsis }
+                                .padding(vertical = 2.dp),
+                        )
+                        Text(
+                            text = "View Story Map ›",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color(0xFFB7B0FF),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable(onClick = onOpenMapClick)
+                                .padding(vertical = 2.dp),
+                        )
                     }
 
-                    Spacer(Modifier.height(14.dp))
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.16f), thickness = 1.dp)
-                    Spacer(Modifier.height(14.dp))
-
-                    Text(
-                        text = story.synopsis.resolve(state.activeLanguage),
-                        style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 25.sp),
-                        color = Color.White.copy(alpha = 0.92f),
-                        maxLines = if (expandedSynopsis) Int.MAX_VALUE else 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = if (expandedSynopsis) "see less" else "see more",
-                        style = MaterialTheme.typography.labelLarge.copy(textDecoration = TextDecoration.Underline),
-                        color = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier
-                            .padding(top = 6.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable { expandedSynopsis = !expandedSynopsis },
-                    )
-
                     Spacer(Modifier.height(18.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StoryLanguage.entries.forEach { lang ->
-                            val active = lang == state.activeLanguage
+
+                    // Subtle EN | HI | OR language pills
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        StoryLanguage.entries.forEach { l ->
+                            val active = l == lang
                             Surface(
-                                onClick = { onLanguageSelect(lang) },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (active) Color.White else chipDark,
+                                onClick = { onLanguageSelect(l) },
+                                shape = CircleShape,
+                                color = if (active) Color.White else frostedPill,
                             ) {
                                 Text(
-                                    "${lang.shortCode} • ${lang.nativeLabel}",
+                                    text = "${l.shortCode} · ${l.nativeLabel}",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (active) earthSurface else Color.White,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    color = if (active) deepSurface else Color.White.copy(alpha = 0.90f),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 )
                             }
                         }
-                    }
-
-                    Spacer(Modifier.height(22.dp))
-                    Button(
-                        onClick = { onReadClick(state.progress?.currentChapterId) },
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFAF2E8), contentColor = earthSurface),
-                        modifier = Modifier.fillMaxWidth().height(54.dp),
-                    ) {
-                        Icon(KidoryIcons.Play, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            if (state.progress != null) "Continue Reading" else "Read & Listen",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedButton(
-                        onClick = onOpenMapClick,
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.42f))),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) {
-                        Icon(KidoryIcons.Map, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("View Story Map", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
         }
 
-        // 3. Pinned Top Bar safely below S25 Ultra clock & battery icons, smoothly fading backdrop on scroll
+        // 3. Pinned Top Bar ("←  Story Details  ⋮") safely below status bar icons
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(earthSurface.copy(alpha = topBarAlpha))
+                .background(deepSurface.copy(alpha = topBarAlpha))
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -343,30 +332,117 @@ fun StoryDetailScreen(
                 Surface(
                     onClick = onBack,
                     shape = CircleShape,
-                    color = if (topBarAlpha < 0.35f) Color.Black.copy(alpha = if (isLightSky) 0.14f else 0.35f) else Color.Transparent,
+                    color = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
                     modifier = Modifier.size(40.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            KidoryIcons.Back,
-                            contentDescription = "Back",
-                            tint = iconTint,
-                            modifier = Modifier.size(22.dp),
+                        Icon(KidoryIcons.Back, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Text(
+                    text = "Book Details",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
+                        shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
+                    ),
+                    color = Color.White,
+                )
+                Box {
+                    Surface(
+                        onClick = { showMenu = true },
+                        shape = CircleShape,
+                        color = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(KidoryIcons.MoreVert, contentDescription = "More options", tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(if (state.isBookmarked) "Remove Bookmark" else "Bookmark Story") },
+                            onClick = {
+                                showMenu = false
+                                onBookmarkToggle()
+                            },
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Open Story Map") },
+                            onClick = {
+                                showMenu = false
+                                onOpenMapClick()
+                            },
                         )
                     }
                 }
+            }
+        }
+
+        // 4. Docked Dual Pill Buttons ("Preview / Read" | "Listen") matching Image 1
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.38f to deeperBottom.copy(alpha = 0.90f),
+                        1.0f to deeperBottom,
+                    ),
+                )
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp, vertical = 14.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 Surface(
-                    onClick = onBookmarkToggle,
+                    onClick = { onReadClick(state.progress?.currentChapterId) },
                     shape = CircleShape,
-                    color = if (topBarAlpha < 0.35f) Color.Black.copy(alpha = if (isLightSky) 0.14f else 0.35f) else Color.Transparent,
-                    modifier = Modifier.size(40.dp),
+                    color = Color.White.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.14f))),
+                    modifier = Modifier.weight(1f).height(54.dp),
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(KidoryIcons.PlayCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(21.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (state.progress != null) "Continue" else "Preview",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White,
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = onAudioPreviewToggle,
+                    shape = CircleShape,
+                    color = if (state.isAmbientPlaying) Color(0xFFF5B041) else listenAccent,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.weight(1f).height(54.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
                         Icon(
-                            imageVector = if (state.isBookmarked) KidoryIcons.BookmarkFilled else KidoryIcons.Bookmark,
-                            contentDescription = "Bookmark",
-                            tint = if (state.isBookmarked) Color(0xFFF5B041) else iconTint,
-                            modifier = Modifier.size(20.dp),
+                            imageVector = if (state.isAmbientPlaying) KidoryIcons.VolumeOn else KidoryIcons.ListenEar,
+                            contentDescription = null,
+                            tint = if (state.isAmbientPlaying) Color(0xFF1A1410) else Color.White,
+                            modifier = Modifier.size(21.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = if (state.isAmbientPlaying) "Playing" else "Listen",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (state.isAmbientPlaying) Color(0xFF1A1410) else Color.White,
                         )
                     }
                 }
@@ -375,85 +451,81 @@ fun StoryDetailScreen(
     }
 }
 
-/**
- * Draws organic stratified soil bands, smooth river pebbles, and subtle flecks
- * directly matching the illustrated earthy ground in the Mountain Bear reference.
- */
 @Composable
-private fun EarthSoilStrataCanvas(
-    baseColor: Color,
+private fun DropCapParagraph(
+    text: String,
+    expanded: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (text.isEmpty()) return
+    val firstChar = text.first().toString()
+    val rest = text.drop(1).trimStart()
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = firstChar,
+            style = MaterialTheme.typography.displaySmall.copy(
+                fontFamily = FontFamily.Serif,
+                fontSize = 46.sp,
+                lineHeight = 46.sp,
+                fontWeight = FontWeight.Normal,
+            ),
+            color = Color.White,
+            modifier = Modifier.padding(end = 10.dp, top = 0.dp),
+        )
+        Text(
+            text = rest,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontSize = 14.5.sp,
+                lineHeight = 23.sp,
+            ),
+            color = Color.White.copy(alpha = 0.88f),
+            maxLines = if (expanded) Int.MAX_VALUE else 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun DetailStat(icon: ImageVector, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.86f), modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.94f))
+    }
+}
+
+@Composable
+private fun SubtleSoilStrataCanvas(
     isEarthyStory: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
-        val layerShade = Color.Black.copy(alpha = 0.08f)
-        val layerDeep = Color.Black.copy(alpha = 0.12f)
-        val stoneLight = Color.White.copy(alpha = if (isEarthyStory) 0.14f else 0.08f)
-        val stoneDark = Color.Black.copy(alpha = 0.16f)
-
-        // Organic curved soil strata bands
+        val alphaScale = if (isEarthyStory) 1.0f else 0.55f
         val band1 = Path().apply {
-            moveTo(0f, h * 0.16f)
-            cubicTo(w * 0.28f, h * 0.08f, w * 0.65f, h * 0.24f, w, h * 0.13f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
+            moveTo(0f, h * 0.22f)
+            cubicTo(w * 0.30f, h * 0.14f, w * 0.66f, h * 0.30f, w, h * 0.18f)
+            lineTo(w, h); lineTo(0f, h); close()
         }
-        drawPath(band1, layerShade)
+        drawPath(band1, Color.Black.copy(alpha = 0.08f * alphaScale))
 
-        val band2 = Path().apply {
-            moveTo(0f, h * 0.50f)
-            cubicTo(w * 0.34f, h * 0.42f, w * 0.70f, h * 0.58f, w, h * 0.46f)
-            lineTo(w, h)
-            lineTo(0f, h)
-            close()
-        }
-        drawPath(band2, layerDeep)
-
-        // Smooth scattered stones & pebbles
         val pebbles = listOf(
-            Triple(0.14f, 0.22f, 22f to 13f),
-            Triple(0.84f, 0.14f, 28f to 15f),
-            Triple(0.72f, 0.34f, 18f to 11f),
-            Triple(0.26f, 0.48f, 24f to 14f),
-            Triple(0.90f, 0.56f, 20f to 12f),
-            Triple(0.08f, 0.72f, 26f to 15f),
-            Triple(0.60f, 0.68f, 16f to 10f),
-            Triple(0.38f, 0.84f, 22f to 12f),
+            Triple(0.12f, 0.32f, 20f to 12f),
+            Triple(0.86f, 0.24f, 24f to 14f),
+            Triple(0.76f, 0.58f, 18f to 10f),
+            Triple(0.20f, 0.72f, 22f to 12f),
         )
         pebbles.forEachIndexed { idx, (fx, fy, dims) ->
             drawOval(
-                color = if (idx % 2 == 0) stoneLight else stoneDark,
+                color = if (idx % 2 == 0) Color.White.copy(alpha = 0.08f * alphaScale) else Color.Black.copy(alpha = 0.12f * alphaScale),
                 topLeft = Offset(w * fx - dims.first / 2f, h * fy - dims.second / 2f),
                 size = Size(dims.first, dims.second),
             )
         }
-
-        // Tiny warm earth grain speckles
-        val specks = listOf(
-            0.22f to 0.08f, 0.52f to 0.18f, 0.79f to 0.25f,
-            0.40f to 0.38f, 0.16f to 0.60f, 0.86f to 0.76f,
-            0.48f to 0.90f, 0.66f to 0.44f, 0.30f to 0.29f,
-        )
-        specks.forEach { (fx, fy) ->
-            drawCircle(
-                color = stoneLight.copy(alpha = stoneLight.alpha * 1.15f),
-                radius = 4.5f,
-                center = Offset(w * fx, h * fy),
-            )
-        }
-        // Keep baseColor referenced cleanly to avoid unused warning
-        if (baseColor.alpha == 0f) return@Canvas
-    }
-}
-
-@Composable
-private fun InlineStat(icon: ImageVector, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = Color.White.copy(alpha = 0.88f), modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(5.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.94f))
     }
 }
