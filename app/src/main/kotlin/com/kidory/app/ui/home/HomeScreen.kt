@@ -1,5 +1,10 @@
 package com.kidory.app.ui.home
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,40 +25,45 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.kidory.app.domain.model.AgeWorld
 import com.kidory.app.domain.model.Story
 import com.kidory.app.domain.model.StoryLanguage
-import com.kidory.app.domain.model.StoryProgress
 import com.kidory.app.ui.components.KidoryBottomBar
 import com.kidory.app.ui.components.KidoryIcons
 import com.kidory.app.ui.components.StoryCardArtwork
 import com.kidory.app.ui.components.TopTab
 import com.kidory.app.ui.theme.KidoryThemeTokens
 import com.kidory.app.ui.theme.accentColors
+import kotlin.math.absoluteValue
 
 @Composable
 fun HomeScreen(
@@ -60,382 +71,565 @@ fun HomeScreen(
     onStoryClick: (String) -> Unit,
     onBeginStory: (String, String?) -> Unit,
     onListenClick: (String) -> Unit,
+    onOpenMapClick: (String?) -> Unit,
+    onSearchClick: () -> Unit,
     onWorldSelect: (AgeWorld?) -> Unit,
     onLanguageSelect: (StoryLanguage) -> Unit,
-    onShuffleClick: () -> Unit,
+    onToggleBookmark: (String) -> Unit,
     onTabSelect: (TopTab) -> Unit,
 ) {
     val palette = KidoryThemeTokens.palette
-    val listState = rememberLazyListState()
-    val parallax by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset * -0.22f else -42f
+    val stories = state.filteredStories
+    val pagerState = rememberPagerState(pageCount = { stories.size })
+    var gridView by remember { mutableStateOf(true) }
+    val brandCoral = if (palette.isDark) Color(0xFFFF5A5F) else Color(0xFFD9383A)
+
+    LaunchedEffect(state.selectedWorld, stories.size) {
+        if (pagerState.currentPage >= stories.size && stories.isNotEmpty()) {
+            pagerState.scrollToPage(0)
         }
     }
 
+    val activeStory = stories.getOrNull(pagerState.currentPage) ?: stories.firstOrNull()
+
     Box(modifier = Modifier.fillMaxSize().background(palette.surfaceBase)) {
         LazyColumn(
-            state = listState,
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
             contentPadding = PaddingValues(bottom = 104.dp),
         ) {
+            // 1. Top Brand Header (matching CGV reference header)
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Kidory", style = MaterialTheme.typography.headlineLarge, color = palette.textPrimary)
-                            if (state.kidModeEnabled) {
-                                Spacer(Modifier.width(8.dp))
-                                Surface(shape = RoundedCornerShape(10.dp), color = palette.successMint.copy(alpha = 0.2f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Kidory",
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                fontWeight = FontWeight.Black,
+                                letterSpacing = (-0.8).sp,
+                            ),
+                            color = brandCoral,
+                        )
+                        if (state.kidModeEnabled) {
+                            Spacer(Modifier.width(8.dp))
+                            Surface(shape = RoundedCornerShape(8.dp), color = palette.successMint.copy(alpha = 0.20f)) {
+                                Text(
+                                    "KID",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = palette.successMint,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Quick EN / HI / OR language toggle pill
+                        Surface(
+                            onClick = {
+                                val next = StoryLanguage.entries[(StoryLanguage.entries.indexOf(state.activeLanguage) + 1) % StoryLanguage.entries.size]
+                                onLanguageSelect(next)
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            color = palette.surfaceCard,
+                            border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
+                        ) {
+                            Text(
+                                state.activeLanguage.shortCode,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = palette.textPrimary,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            )
+                        }
+                        IconButton(onClick = { onOpenMapClick(activeStory?.id) }) {
+                            Icon(KidoryIcons.Map, contentDescription = "Story map", tint = palette.textPrimary, modifier = Modifier.size(21.dp))
+                        }
+                        IconButton(onClick = onSearchClick) {
+                            Icon(KidoryIcons.Search, contentDescription = "Search stories", tint = palette.textPrimary, modifier = Modifier.size(21.dp))
+                        }
+                    }
+                }
+            }
+
+            // 2. Primary Mode Pill Bar (Stories [active dark pill] | Audio | Story Maps)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (palette.isDark) Color(0xFFF5F2EB) else Color(0xFF1F1A14),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                KidoryIcons.Sparkle,
+                                contentDescription = null,
+                                tint = if (palette.isDark) Color(0xFF1F1A14) else Color.White,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Stories",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (palette.isDark) Color(0xFF1F1A14) else Color.White,
+                            )
+                        }
+                    }
+                    Text(
+                        "Audio",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textSecondary,
+                        modifier = Modifier.clickable { activeStory?.let { onListenClick(it.id) } ?: onTabSelect(TopTab.AUDIO) }.padding(vertical = 6.dp),
+                    )
+                    Text(
+                        "Story Maps",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.textSecondary,
+                        modifier = Modifier.clickable { onOpenMapClick(activeStory?.id) }.padding(vertical = 6.dp),
+                    )
+                }
+            }
+
+            // 3. Horizontal Underline Sub-Tabs (All | Tiny Tales | Wonder | Mythic | After Dark | Explore >)
+            item {
+                val visibleWorlds = if (state.kidModeEnabled) AgeWorld.entries.filter { it.isKidSafe } else AgeWorld.entries
+                Column {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        item {
+                            UnderlineTab("All", state.selectedWorld == null) { onWorldSelect(null) }
+                        }
+                        items(visibleWorlds, key = { it.name }) { world ->
+                            val short = when (world) {
+                                AgeWorld.TINY_TALES -> "Tiny Tales"
+                                AgeWorld.WONDER_SHELF -> "Wonder"
+                                AgeWorld.MYTHIC_EPICS -> "Mythic"
+                                AgeWorld.AFTER_DARK -> "After Dark"
+                            }
+                            UnderlineTab(short, state.selectedWorld == world) { onWorldSelect(world) }
+                        }
+                        item {
+                            Text(
+                                "Explore ›",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = palette.textSecondary,
+                                modifier = Modifier.clickable(onClick = onSearchClick).padding(vertical = 10.dp),
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = palette.dividerSubtle, thickness = 1.dp)
+                }
+            }
+
+            // 4. Centerpiece Peeking Story Poster Carousel
+            if (stories.isNotEmpty()) {
+                item {
+                    Spacer(Modifier.height(18.dp))
+                    HorizontalPager(
+                        state = pagerState,
+                        contentPadding = PaddingValues(horizontal = 58.dp),
+                        pageSpacing = 14.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { page ->
+                        val story = stories[page]
+                        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
+                        val scale = lerp(1f, 0.88f, pageOffset)
+                        val alpha = lerp(1f, 0.68f, pageOffset)
+                        val isBookmarked = story.id in state.bookmarkedStoryIds
+
+                        CarouselPosterCard(
+                            story = story,
+                            rank = page + 1,
+                            isBookmarked = isBookmarked,
+                            onCardClick = { onStoryClick(story.id) },
+                            onHeartClick = { onToggleBookmark(story.id) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(0.75f)
+                                .graphicsLayer {
+                                    scaleX = scale
+                                    scaleY = scale
+                                    this.alpha = alpha
+                                    translationY = pageOffset * 18f
+                                },
+                        )
+                    }
+                }
+
+                // Centered Active Story Meta + "Read Now" Pill CTA
+                item {
+                    AnimatedContent(
+                        targetState = activeStory,
+                        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+                        label = "carouselMeta",
+                    ) { story ->
+                        if (story != null) {
+                            val unlocked = state.progressByStory[story.id]?.unlockedEndingIds?.size ?: 0
+                            val hasProgress = story.id in state.progressByStory
+                            val ageBadge = when (story.world) {
+                                AgeWorld.TINY_TALES -> "3+" to Color(0xFF4E8D5E)
+                                AgeWorld.WONDER_SHELF -> "8+" to Color(0xFF2EC4B6)
+                                AgeWorld.MYTHIC_EPICS -> "13+" to Color(0xFFF5A623)
+                                AgeWorld.AFTER_DARK -> "16+" to Color(0xFFE84855)
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 24.dp, vertical = 14.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                ) {
                                     Text(
-                                        "KID MODE",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = palette.successMint,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        text = story.title.resolve(state.activeLanguage),
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = palette.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false),
+                                    )
+                                    Spacer(Modifier.width(7.dp))
+                                    Surface(shape = RoundedCornerShape(5.dp), color = ageBadge.second) {
+                                        Text(
+                                            ageBadge.first,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Text(
+                                    text = "${story.readMinutes} min • $unlocked/${story.totalEndings} Endings • EN / HI / OR",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = palette.textSecondary,
+                                    textAlign = TextAlign.Center,
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Surface(
+                                    onClick = { onBeginStory(story.id, state.progressByStory[story.id]?.currentChapterId) },
+                                    shape = CircleShape,
+                                    color = palette.surfaceCard,
+                                    border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
+                                ) {
+                                    Text(
+                                        text = if (hasProgress) "Continue Reading" else "Read Now",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = palette.textPrimary,
+                                        modifier = Modifier.padding(horizontal = 26.dp, vertical = 10.dp),
                                     )
                                 }
                             }
                         }
-                        if (state.stats.streakDays > 0) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(KidoryIcons.Flame, null, tint = palette.accentPrimary, modifier = Modifier.size(13.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("${state.stats.streakDays} day streak", style = MaterialTheme.typography.labelSmall, color = palette.accentPrimary)
-                            }
-                        } else {
-                            Text("Pocket storytelling theater", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
-                        }
-                    }
-
-                    Surface(
-                        onClick = onShuffleClick,
-                        shape = CircleShape,
-                        color = palette.surfaceCard,
-                        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
-                        modifier = Modifier.size(44.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(KidoryIcons.Shuffle, contentDescription = "Surprise story", tint = palette.textPrimary, modifier = Modifier.size(19.dp))
-                        }
                     }
                 }
             }
 
-            // World & Language chips
-            item {
-                val visibleWorlds = if (state.kidModeEnabled) AgeWorld.entries.filter { it.isKidSafe } else AgeWorld.entries
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item {
-                        FilterChipPill("All", state.selectedWorld == null) { onWorldSelect(null) }
-                    }
-                    items(visibleWorlds, key = { it.name }) { world ->
-                        FilterChipPill(world.label, state.selectedWorld == world) { onWorldSelect(world) }
-                    }
-                }
-            }
-
+            // 5. Story Tiles Header + Grid/List Toggle (matching "리스트형" chip)
             item {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(KidoryIcons.Globe, null, tint = palette.textSecondary, modifier = Modifier.size(15.dp))
-                    StoryLanguage.entries.forEach { lang ->
-                        val active = lang == state.activeLanguage
-                        Surface(
-                            onClick = { onLanguageSelect(lang) },
-                            shape = RoundedCornerShape(12.dp),
-                            color = if (active) palette.accentPrimary.copy(alpha = 0.22f) else palette.surfaceCard,
-                            border = BorderStroke(1.dp, SolidColor(if (active) palette.accentPrimary else palette.dividerSubtle)),
+                    Text(
+                        "All Stories",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = palette.textPrimary,
+                    )
+                    Surface(
+                        onClick = { gridView = !gridView },
+                        shape = RoundedCornerShape(12.dp),
+                        color = palette.surfaceCard,
+                        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Icon(
+                                if (gridView) KidoryIcons.ListView else KidoryIcons.Grid,
+                                contentDescription = "Toggle layout",
+                                tint = palette.textSecondary,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(Modifier.width(5.dp))
                             Text(
-                                text = lang.nativeLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium),
-                                color = if (active) palette.accentPrimary else palette.textSecondary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                if (gridView) "List" else "Grid",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = palette.textSecondary,
                             )
                         }
                     }
                 }
             }
 
-            // Tonight's Featured Full-Bleed Parallax Hero
-            state.featuredStory?.let { featured ->
-                item {
-                    FeaturedHeroCard(
-                        story = featured,
-                        lang = state.activeLanguage,
-                        parallaxPx = parallax,
-                        onBegin = { onBeginStory(featured.id, state.progressByStory[featured.id]?.currentChapterId) },
-                        onListen = { onListenClick(featured.id) },
-                        onOpenDetail = { onStoryClick(featured.id) },
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
-                    )
-                }
-            }
-
-            // Continue Reading
-            val continueStory = state.continueStory
-            val continueProgress = state.continueProgress
-            if (continueStory != null && continueProgress != null) {
-                item {
-                    Text(
-                        "Continue Reading",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = palette.textPrimary,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
-                    )
-                    ContinueCard(
-                        story = continueStory,
-                        progress = continueProgress,
-                        lang = state.activeLanguage,
-                        onClick = { onBeginStory(continueStory.id, continueProgress.currentChapterId) },
-                        modifier = Modifier.padding(horizontal = 22.dp),
-                    )
-                }
-            }
-
-            // Story Shelf
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("Tonight's Stories", style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
-                    Text("${state.filteredStories.size} tales", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
-                }
-            }
-
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 22.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    items(state.filteredStories, key = { it.id }) { story ->
-                        StoryShelfCard(
-                            story = story,
-                            lang = state.activeLanguage,
-                            unlockedEndings = state.progressByStory[story.id]?.unlockedEndingIds?.size ?: 0,
-                            onClick = { onStoryClick(story.id) },
-                        )
+            // 6. Story Tiles BELOW Carousel (2-column Grid or List)
+            if (gridView) {
+                items(stories.chunked(2)) { pair ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        pair.forEach { story ->
+                            StoryGridTile(
+                                story = story,
+                                lang = state.activeLanguage,
+                                unlocked = state.progressByStory[story.id]?.unlockedEndingIds?.size ?: 0,
+                                isBookmarked = story.id in state.bookmarkedStoryIds,
+                                onClick = { onStoryClick(story.id) },
+                                onHeartClick = { onToggleBookmark(story.id) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
+                }
+            } else {
+                items(stories, key = { "list_${it.id}" }) { story ->
+                    StoryListTile(
+                        story = story,
+                        lang = state.activeLanguage,
+                        unlocked = state.progressByStory[story.id]?.unlockedEndingIds?.size ?: 0,
+                        onClick = { onStoryClick(story.id) },
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+                    )
                 }
             }
         }
 
+        // 7. Cinema Bottom Bar with centered coral Read button
         KidoryBottomBar(
             selectedTab = TopTab.HOME,
             onSelect = onTabSelect,
+            onCenterAction = {
+                activeStory?.let { onBeginStory(it.id, state.progressByStory[it.id]?.currentChapterId) }
+            },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 }
 
 @Composable
-private fun FilterChipPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun UnderlineTab(label: String, selected: Boolean, onClick: () -> Unit) {
     val palette = KidoryThemeTokens.palette
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) palette.accentPrimary else palette.surfaceCard,
-        border = BorderStroke(1.dp, SolidColor(if (selected) palette.accentPrimary else palette.dividerSubtle)),
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable(onClick = onClick).padding(top = 8.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) Color(0xFF14110D) else palette.textSecondary,
-            modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+            color = if (selected) palette.textPrimary else palette.textSecondary,
+        )
+        Spacer(Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .width(if (selected) 36.dp else 0.dp)
+                .height(2.5.dp)
+                .background(if (selected) palette.textPrimary else Color.Transparent, CircleShape),
         )
     }
 }
 
 @Composable
-private fun FeaturedHeroCard(
+private fun CarouselPosterCard(
     story: Story,
-    lang: StoryLanguage,
-    parallaxPx: Float,
-    onBegin: () -> Unit,
-    onListen: () -> Unit,
-    onOpenDetail: () -> Unit,
+    rank: Int,
+    isBookmarked: Boolean,
+    onCardClick: () -> Unit,
+    onHeartClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val palette = KidoryThemeTokens.palette
     val (worldAccent, _) = story.world.accentColors()
     Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = palette.surfaceCard,
-        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
-        modifier = modifier
-            .fillMaxWidth()
-            .height(274.dp)
-            .clickable(onClick = onOpenDetail),
+        shape = RoundedCornerShape(22.dp),
+        shadowElevation = 14.dp,
+        modifier = modifier.clickable(onClick = onCardClick),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             StoryCardArtwork(
                 illustrationKey = story.illustrationKey,
-                parallaxPx = parallaxPx,
                 modifier = Modifier.fillMaxSize(),
             )
+            // Bottom editorial scrim for crisp rank number and title contrast
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .align(Alignment.BottomCenter)
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.14f),
-                            0.55f to Color(0xFF0B0A10).copy(alpha = 0.56f),
-                            1f to Color(0xFF0B0A10).copy(alpha = 0.94f),
+                            0f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.72f),
                         ),
                     ),
             )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .fillMaxWidth()
-                    .padding(18.dp),
-            ) {
-                Surface(shape = RoundedCornerShape(10.dp), color = worldAccent.copy(alpha = 0.24f)) {
-                    Text(
-                        text = "TONIGHT'S FEATURED • ${story.world.label.uppercase()}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp),
-                        color = worldAccent,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = story.title.resolve(lang),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "${story.readMinutes} min • ${story.totalEndings} Endings • EN / HI / OR",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.80f),
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = onBegin,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary, contentColor = Color(0xFF14110D)),
-                        modifier = Modifier.height(42.dp),
-                    ) {
-                        Icon(KidoryIcons.Play, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Begin", style = MaterialTheme.typography.labelLarge)
-                    }
-                    OutlinedButton(
-                        onClick = onListen,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.45f))),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                        modifier = Modifier.height(42.dp),
-                    ) {
-                        Icon(KidoryIcons.Audio, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Listen", style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ContinueCard(
-    story: Story,
-    progress: StoryProgress,
-    lang: StoryLanguage,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = KidoryThemeTokens.palette
-    val chapter = story.chapterById(progress.currentChapterId)
-    val pct = ((progress.visitedChapterIds.size.toFloat() / story.chapters.size.coerceAtLeast(1)) * 100).toInt().coerceIn(5, 100)
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = palette.surfaceCard,
-        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StoryCardArtwork(
-                illustrationKey = story.illustrationKey,
-                modifier = Modifier.size(58.dp).clip(RoundedCornerShape(14.dp)),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(story.title.resolve(lang), style = MaterialTheme.typography.titleMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${chapter?.shortLabel ?: "Chapter 1"} • $pct% explored", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
-            }
-            Surface(shape = CircleShape, color = palette.accentPrimary, modifier = Modifier.size(36.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(KidoryIcons.Play, contentDescription = "Continue", tint = Color(0xFF14110D), modifier = Modifier.size(16.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StoryShelfCard(
-    story: Story,
-    lang: StoryLanguage,
-    unlockedEndings: Int,
-    onClick: () -> Unit,
-) {
-    val palette = KidoryThemeTokens.palette
-    val (worldAccent, _) = story.world.accentColors()
-    Column(
-        modifier = Modifier
-            .width(164.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().height(176.dp).clip(RoundedCornerShape(20.dp))) {
-            StoryCardArtwork(story.illustrationKey, modifier = Modifier.fillMaxSize())
+            // Subtle top-right world pill
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = Color.Black.copy(alpha = 0.65f),
-                modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                color = Color.Black.copy(alpha = 0.56f),
+                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
             ) {
                 Text(
                     story.world.ageRange,
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = worldAccent,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
-            if (unlockedEndings > 0) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color.Black.copy(alpha = 0.72f),
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-                ) {
-                    Text(
-                        "$unlockedEndings/${story.totalEndings}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = palette.accentPrimary,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+            // Iconic bold cinema rank number (1, 2, 3...)
+            Text(
+                text = "$rank",
+                fontSize = 54.sp,
+                fontWeight = FontWeight.Black,
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 6.dp),
+            )
+            // Heart / Bookmark toggle inside poster bottom-right
+            Surface(
+                onClick = onHeartClick,
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.45f),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(14.dp)
+                    .size(38.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (isBookmarked) KidoryIcons.HeartFilled else KidoryIcons.Heart,
+                        contentDescription = "Save story",
+                        tint = if (isBookmarked) Color(0xFFFF5A5F) else Color.White,
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(story.title.resolve(lang), style = MaterialTheme.typography.titleMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("${story.readMinutes} min • ${story.totalEndings} Endings", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
+    }
+}
+
+@Composable
+private fun StoryGridTile(
+    story: Story,
+    lang: StoryLanguage,
+    unlocked: Int,
+    isBookmarked: Boolean,
+    onClick: () -> Unit,
+    onHeartClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = KidoryThemeTokens.palette
+    val (worldAccent, _) = story.world.accentColors()
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = palette.surfaceCard,
+        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
+        modifier = modifier.clickable(onClick = onClick),
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(142.dp)
+                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)),
+            ) {
+                StoryCardArtwork(story.illustrationKey, modifier = Modifier.fillMaxSize())
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color.Black.copy(alpha = 0.62f),
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                ) {
+                    Text(
+                        story.world.ageRange,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = worldAccent,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onHeartClick,
+                    modifier = Modifier.align(Alignment.TopEnd).size(34.dp),
+                ) {
+                    Icon(
+                        if (isBookmarked) KidoryIcons.HeartFilled else KidoryIcons.Heart,
+                        contentDescription = "Bookmark",
+                        tint = if (isBookmarked) Color(0xFFFF5A5F) else Color.White,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Column(modifier = Modifier.padding(10.dp)) {
+                Text(
+                    story.title.resolve(lang),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    "${story.readMinutes} min • $unlocked/${story.totalEndings} Endings",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.textSecondary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StoryListTile(
+    story: Story,
+    lang: StoryLanguage,
+    unlocked: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = KidoryThemeTokens.palette
+    val (worldAccent, _) = story.world.accentColors()
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = palette.surfaceCard,
+        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
+        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
+    ) {
+        Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            StoryCardArtwork(
+                illustrationKey = story.illustrationKey,
+                modifier = Modifier.size(width = 68.dp, height = 84.dp).clip(RoundedCornerShape(12.dp)),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(story.world.label.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = worldAccent)
+                Text(story.title.resolve(lang), style = MaterialTheme.typography.titleMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(story.synopsis.resolve(lang), style = MaterialTheme.typography.labelSmall, color = palette.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
+                Text("${story.readMinutes} min • $unlocked/${story.totalEndings} Endings", style = MaterialTheme.typography.labelSmall, color = palette.accentPrimary)
+            }
+        }
     }
 }
