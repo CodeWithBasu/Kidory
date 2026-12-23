@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Open storybook pages -->
+    <path
+        android:fillColor="#FFF8EF"
+        android:pathData="M29,39 C37,35 47,36 54,41 L54,73 C47,68 37,67 29,71 Z" />
+    <path
+        android:fillColor="#F4E6D4"
+        android:pathData="M79,39 C71,35 61,36 54,41 L54,73 C61,68 71,67 79,71 Z" />
+    <!-- Spine shadow & golden bookmark ribbon -->
+    <path
+        android:fillColor="#7B503E"
+        android:fillAlpha="0.28"
+        android:pathData="M53,41h2v32h-2z" />
+    <path
+        android:fillColor="#F2A93B"
+        android:pathData="M62,38 L68,38 L68,54 L65,50 L62,54 Z" />
+    <!-- Twinkling story star -->
+    <path
+        android:fillColor="#F9D56E"
+        android:pathData="M41,49 L42.4,52.8 L46.2,54.2 L42.4,55.6 L41,59.4 L39.6,55.6 L35.8,54.2 L39.6,52.8 Z" />
+    <!-- Spine curve -->
+    <path
+        android:strokeColor="#3F271D"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M27,73 C37,68 47,69 54,74 C61,69 71,68 81,73" />
+</vector>
