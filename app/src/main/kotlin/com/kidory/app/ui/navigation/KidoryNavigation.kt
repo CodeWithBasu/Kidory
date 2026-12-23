@@ -135,6 +135,12 @@ fun KidoryNavigation(app: KidoryApplication) {
                         app.hapticEngine.subtleTick()
                         vm.toggleBookmark(id)
                     },
+                    onToggleMute = {
+                        app.hapticEngine.subtleTick()
+                        val nextMuted = !settings.ambientMuted
+                        app.repository.updateSettings { it.copy(ambientMuted = nextMuted) }
+                        app.audioEngine.setVolumeAndMute(settings.ambientVolume, nextMuted)
+                    },
                     onTabSelect = onTabSelect,
                 )
             }
