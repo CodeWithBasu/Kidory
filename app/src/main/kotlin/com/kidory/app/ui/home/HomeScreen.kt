@@ -39,7 +39,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,9 +62,10 @@ import com.kidory.app.ui.components.storyCoverRes
 import com.kidory.app.ui.theme.KidoryThemeTokens
 
 /**
- * White / AMOLED Black Home Screen featuring:
- * - Long red Featured Story pill bar
- * - Exact Material 3 HorizontalCenteredHeroCarousel (KiddooriStoryCarousel)
+ * Pure White / AMOLED Black Home Screen featuring:
+ * - Half-height luxury illustrated header palette behind the top header & upper HALF of the carousel
+ * - Long red/burgundy FEATURED pill bar
+ * - Exact Material 3 HorizontalCenteredHeroCarousel (KiddooriStoryCarousel) overlapping halfway
  * - Discover Books, Curated for You, Continue Reading, and Listen Now sections
  */
 @Composable
@@ -127,90 +131,115 @@ fun HomeScreen(
 
     Box(modifier = Modifier.fillMaxSize().background(palette.surfaceBase)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().statusBarsPadding(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 86.dp),
         ) {
-            // 1. Top Header: Open-book mark + KIDORY | Bell + User icons
+            // 1. Half-Height Luxury Illustrated Palette + Greeting + Long Pill Bar + Overlapping Carousel
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = KidoryIcons.Library,
-                            contentDescription = null,
-                            tint = burgundy,
-                            modifier = Modifier.size(28.dp),
-                        )
-                        Spacer(Modifier.width(9.dp))
-                        Text(
-                            text = "KIDORY",
-                            style = MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 0.8.sp,
-                                fontSize = 20.sp,
-                            ),
-                            color = palette.textPrimary,
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { onOpenMapClick(featured?.id) }) {
-                            Icon(
-                                KidoryIcons.Bell,
-                                contentDescription = "Story map",
-                                tint = palette.textPrimary,
-                                modifier = Modifier.size(23.dp),
-                            )
-                        }
-                        Surface(
-                            onClick = { onTabSelect(TopTab.LIBRARY) },
-                            shape = CircleShape,
-                            color = palette.surfaceElevated,
-                            modifier = Modifier.padding(end = 6.dp).size(34.dp),
+                val headerInk = if (palette.isDark) Color(0xFFF8F4EE) else Color(0xFF1F1611)
+                val headerSubInk = if (palette.isDark) Color(0xFFD6CEE0) else Color(0xFF473A2F)
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    // Illustrated camp/forest palette ends EXACTLY halfway behind the 360.dp carousel!
+                    ExpensiveHeaderPalette(
+                        isDark = palette.isDark,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .padding(bottom = 180.dp)
+                            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)),
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding(),
+                    ) {
+                        // Top Greeting Row inside illustrated palette (matching Image 2)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 20.dp, end = 12.dp, top = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    KidoryIcons.User,
-                                    contentDescription = "Profile & library",
-                                    tint = palette.textPrimary,
-                                    modifier = Modifier.size(19.dp),
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onTabSelect(TopTab.LIBRARY) }
+                                    .padding(end = 8.dp),
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (palette.isDark) Color(0x33F5B041) else Color(0xFFFFF4DE),
+                                    border = BorderStroke(1.5.dp, SolidColor(Color(0xFFF5B041).copy(alpha = 0.7f))),
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            KidoryIcons.Library,
+                                            contentDescription = "Kidory profile",
+                                            tint = if (palette.isDark) Color(0xFFF5B041) else Color(0xFF5D1320),
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = "Hi, Kidory Reader",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                    color = headerSubInk,
                                 )
                             }
+
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = onSearchClick) {
+                                    Icon(KidoryIcons.Search, contentDescription = "Search stories", tint = headerInk, modifier = Modifier.size(21.dp))
+                                }
+                                IconButton(onClick = { onOpenMapClick(featured?.id) }) {
+                                    Icon(KidoryIcons.Bell, contentDescription = "Story map", tint = headerInk, modifier = Modifier.size(22.dp))
+                                }
+                            }
                         }
+
+                        // Bold editorial 2-line hero headline inside palette (matching Images 2 & 3)
+                        Text(
+                            text = "Stories waiting\nfor tonight",
+                            style = MaterialTheme.typography.headlineLarge.copy(
+                                fontSize = 27.sp,
+                                lineHeight = 32.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = (-0.6).sp,
+                            ),
+                            color = headerInk,
+                            modifier = Modifier.padding(start = 20.dp, end = 120.dp, top = 12.dp, bottom = 12.dp),
+                        )
+
+                        // Long Red/Burgundy FEATURED Pill Bar sitting cleanly over the palette
+                        if (featured != null) {
+                            FeaturedLongPillBar(
+                                title = featured.title.resolve(lang),
+                                pillColor = if (palette.isDark) Color(0xFF8C1D2E) else Color(0xFF5D1320),
+                                onClick = { onBeginStory(featured.id, state.progressByStory[featured.id]?.currentChapterId) },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        // Material 3 HorizontalCenteredHeroCarousel — top HALF over palette, bottom HALF on White/AMOLED Black!
+                        KiddooriStoryCarousel(
+                            stories = carouselItems,
+                            activeStoryId = state.continueStory?.id,
+                            isAmbientMuted = state.isAmbientMuted,
+                            accentColor = Color(0xFFF5B041),
+                            onOpenStory = { item, _ -> onStoryClick(item.id) },
+                            onToggleMute = onToggleMute,
+                        )
                     }
                 }
             }
 
-            // 2. Long Red Featured Story Pill Bar (replacing the tall book card)
-            if (featured != null) {
-                item {
-                    FeaturedLongPillBar(
-                        title = featured.title.resolve(lang),
-                        pillColor = if (palette.isDark) Color(0xFF7D1928) else Color(0xFF5D1320),
-                        onClick = { onBeginStory(featured.id, state.progressByStory[featured.id]?.currentChapterId) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    )
-                }
-            }
-
-            // 3. Exact Material 3 HorizontalCenteredHeroCarousel (KiddooriStoryCarousel)
-            item {
-                Spacer(Modifier.height(10.dp))
-                KiddooriStoryCarousel(
-                    stories = carouselItems,
-                    activeStoryId = state.continueStory?.id,
-                    isAmbientMuted = state.isAmbientMuted,
-                    accentColor = Color(0xFFF5B041),
-                    onOpenStory = { item, _ -> onStoryClick(item.id) },
-                    onToggleMute = onToggleMute,
-                )
-            }
-
-            // 4. Discover Books (4 soft rounded tiles)
+            // 2. Discover Books (4 soft rounded tiles)
             item {
                 SectionHeader(
                     title = "Discover Books",
@@ -229,7 +258,7 @@ fun HomeScreen(
                 }
             }
 
-            // 5. Curated for You (vertical painted cover row with serif title overlays)
+            // 3. Curated for You
             item {
                 SectionHeader(
                     title = "Curated for You",
@@ -251,7 +280,7 @@ fun HomeScreen(
                 }
             }
 
-            // 6. Continue Reading
+            // 4. Continue Reading
             if (continueStory != null) {
                 item {
                     val totalChapters = continueStory.chapters.size.coerceAtLeast(1)
@@ -341,7 +370,7 @@ fun HomeScreen(
                 }
             }
 
-            // 7. Listen Now
+            // 5. Listen Now
             if (listenStory != null) {
                 item {
                     Text(
@@ -408,6 +437,145 @@ fun HomeScreen(
     }
 }
 
+/**
+ * Bespoke luxury flat-editorial camping & pine-forest header palette inspired by
+ * Images 2, 3, and 4 — adapts seamlessly between Warm Golden Sunset (Light Mode)
+ * and Twilight Starlight Indigo (AMOLED Black Mode) with zero bundled bitmap bloat.
+ */
+@Composable
+private fun ExpensiveHeaderPalette(
+    isDark: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+
+        // Sky gradient
+        val skyColors = if (isDark) {
+            listOf(Color(0xFF1F193B), Color(0xFF2E224C), Color(0xFF1A1530))
+        } else {
+            listOf(Color(0xFFF6DCAE), Color(0xFFFAEAD0), Color(0xFFD5E2A0))
+        }
+        drawRect(Brush.verticalGradient(skyColors))
+
+        // Diagonal editorial spotlight beam (inspired by Image 2)
+        val beam = Path().apply {
+            moveTo(w * 0.56f, 0f)
+            lineTo(w * 0.90f, 0f)
+            lineTo(w * 1.04f, h * 0.78f)
+            lineTo(w * 0.36f, h * 0.78f)
+            close()
+        }
+        drawPath(
+            beam,
+            color = if (isDark) Color(0x1CF5B041) else Color(0x38FFFFFF),
+        )
+
+        if (isDark) {
+            // Subtle twilight stars & crescent moon
+            listOf(
+                0.44f to 0.14f, 0.58f to 0.22f, 0.72f to 0.10f,
+                0.86f to 0.19f, 0.64f to 0.32f, 0.92f to 0.30f,
+            ).forEach { (fx, fy) ->
+                drawCircle(Color(0xFFFFE599).copy(alpha = 0.72f), 2.8f, Offset(w * fx, h * fy))
+            }
+            drawCircle(Color(0xFFFFEAC0), w * 0.055f, Offset(w * 0.80f, h * 0.16f))
+            drawCircle(Color(0xFF231D40), w * 0.048f, Offset(w * 0.78f, h * 0.145f))
+        } else {
+            // Soft sunlit drifting cloud puffs on right
+            val cloud = Color.White.copy(alpha = 0.55f)
+            drawCircle(cloud, w * 0.065f, Offset(w * 0.72f, h * 0.20f))
+            drawCircle(cloud, w * 0.085f, Offset(w * 0.79f, h * 0.18f))
+            drawCircle(cloud, w * 0.06f, Offset(w * 0.86f, h * 0.21f))
+        }
+
+        // Far layered sage / twilight hills
+        val farHillColor = if (isDark) Color(0xFF25324B) else Color(0xFFB5C470)
+        val nearHillColor = if (isDark) Color(0xFF172736) else Color(0xFF8CA64A)
+        val farHill = Path().apply {
+            moveTo(0f, h * 0.56f)
+            cubicTo(w * 0.28f, h * 0.44f, w * 0.52f, h * 0.52f, w * 0.74f, h * 0.36f)
+            cubicTo(w * 0.86f, h * 0.28f, w * 0.94f, h * 0.34f, w, h * 0.40f)
+            lineTo(w, h); lineTo(0f, h); close()
+        }
+        drawPath(farHill, farHillColor)
+
+        val nearHill = Path().apply {
+            moveTo(0f, h * 0.62f)
+            cubicTo(w * 0.32f, h * 0.52f, w * 0.64f, h * 0.66f, w, h * 0.48f)
+            lineTo(w, h); lineTo(0f, h); close()
+        }
+        drawPath(nearHill, nearHillColor)
+
+        // Stylized layered pine trees framing right edge (matching Images 3 & 4)
+        val pineDark = if (isDark) Color(0xFF11212B) else Color(0xFF4F6B2C)
+        val pineMid = if (isDark) Color(0xFF1A313D) else Color(0xFF6B8A39)
+        drawPineTree(w * 0.92f, h * 0.54f, w * 0.14f, h * 0.38f, pineDark)
+        drawPineTree(w * 0.66f, h * 0.52f, w * 0.08f, h * 0.22f, pineMid)
+        drawPineTree(w * 0.06f, h * 0.58f, w * 0.10f, h * 0.26f, pineMid)
+
+        // Cozy terracotta camping tent perched on right hillside (matching Images 3 & 4)
+        val tentX = w * 0.78f
+        val tentBaseY = h * 0.51f
+        val tentW = w * 0.18f
+        val tentH = h * 0.16f
+        val tentBody = Path().apply {
+            moveTo(tentX - tentW * 0.5f, tentBaseY)
+            quadraticTo(tentX, tentBaseY - tentH * 1.45f, tentX + tentW * 0.5f, tentBaseY)
+            close()
+        }
+        drawPath(tentBody, if (isDark) Color(0xFFA84C2B) else Color(0xFFD66A36))
+
+        // Glowing tent door lantern light
+        val tentDoor = Path().apply {
+            moveTo(tentX - tentW * 0.18f, tentBaseY)
+            quadraticTo(tentX, tentBaseY - tentH * 0.95f, tentX + tentW * 0.18f, tentBaseY)
+            close()
+        }
+        drawPath(tentDoor, if (isDark) Color(0xFFFFC15E) else Color(0xFF5D2A1A))
+
+        // Cozy campfire glow accent
+        val fireX = w * 0.63f
+        val fireY = h * 0.52f
+        drawCircle(
+            color = Color(0xFFFFA940).copy(alpha = if (isDark) 0.42f else 0.28f),
+            radius = 22f,
+            center = Offset(fireX, fireY),
+        )
+        drawCircle(
+            color = Color(0xFFFFE599),
+            radius = 6f,
+            center = Offset(fireX, fireY),
+        )
+    }
+}
+
+private fun DrawScope.drawPineTree(cx: Float, baseY: Float, width: Float, height: Float, color: Color) {
+    val trunkH = height * 0.18f
+    drawLine(
+        color = Color(0xFF4A2E20),
+        start = Offset(cx, baseY),
+        end = Offset(cx, baseY - trunkH),
+        strokeWidth = width * 0.12f,
+        cap = StrokeCap.Round,
+    )
+    val tiers = 3
+    for (i in 0 until tiers) {
+        val ratio = i.toFloat() / tiers
+        val tw = width * (1f - ratio * 0.28f)
+        val tyBottom = baseY - trunkH - height * 0.22f * i
+        val tyTop = tyBottom - height * 0.36f
+        val p = Path().apply {
+            moveTo(cx, tyTop)
+            lineTo(cx - tw / 2f, tyBottom)
+            lineTo(cx + tw / 2f, tyBottom)
+            close()
+        }
+        drawPath(p, color)
+    }
+}
+
 @Composable
 private fun FeaturedLongPillBar(
     title: String,
@@ -422,7 +590,7 @@ private fun FeaturedLongPillBar(
         shadowElevation = 4.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(46.dp),
+            .height(44.dp),
     ) {
         Row(
             modifier = Modifier
