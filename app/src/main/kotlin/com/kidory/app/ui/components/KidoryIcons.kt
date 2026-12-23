@@ -462,6 +462,23 @@ object KidoryIcons {
         }
     }
 
+    val PlayCircle: ImageVector by lazy {
+        vector("PlayCircle") {
+            circle(12f, 12f, 8.8f, filled = false)
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(10f, 8.4f); lineTo(16f, 12f); lineTo(10f, 15.6f); close()
+            }
+        }
+    }
+
+    val MoreVert: ImageVector by lazy {
+        vector("MoreVert") {
+            circle(12f, 6f, 1.7f, filled = true)
+            circle(12f, 12f, 1.7f, filled = true)
+            circle(12f, 18f, 1.7f, filled = true)
+        }
+    }
+
     private fun vector(name: String, build: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply(build).build()
 
