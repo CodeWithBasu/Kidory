@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val stories: List<Story> = emptyList(),
@@ -22,6 +23,7 @@ data class HomeUiState(
     val activeLanguage: StoryLanguage = StoryLanguage.EN,
     val kidModeEnabled: Boolean = false,
     val progressByStory: Map<String, StoryProgress> = emptyMap(),
+    val bookmarkedStoryIds: Set<String> = emptySet(),
     val continueStory: Story? = null,
     val continueProgress: StoryProgress? = null,
     val stats: ReadingStats = ReadingStats(),
@@ -34,9 +36,10 @@ class HomeViewModel(private val repository: StoryRepository) : ViewModel() {
     val uiState: StateFlow<HomeUiState> = combine(
         selectedWorld,
         repository.observeAllProgress(),
+        repository.observeBookmarks(),
         repository.observeReadingStats(),
         repository.readerSettings,
-    ) { worldFilter, progressMap, stats, settings ->
+    ) { worldFilter, progressMap, bookmarks, stats, settings ->
         val kidSafePool = if (settings.kidModeEnabled) allStories.filter { it.world.isKidSafe } else allStories
         val filtered = if (worldFilter == null) kidSafePool else kidSafePool.filter { it.world == worldFilter }
         val featured = filtered.firstOrNull { it.world == settings.preferredWorld } ?: filtered.firstOrNull()
@@ -53,6 +56,7 @@ class HomeViewModel(private val repository: StoryRepository) : ViewModel() {
             activeLanguage = settings.activeLanguage,
             kidModeEnabled = settings.kidModeEnabled,
             progressByStory = progressMap,
+            bookmarkedStoryIds = bookmarks.map { it.storyId }.toSet(),
             continueStory = continueStory,
             continueProgress = latestProgress,
             stats = stats,
@@ -73,6 +77,15 @@ class HomeViewModel(private val repository: StoryRepository) : ViewModel() {
 
     fun setLanguage(lang: StoryLanguage) {
         repository.updateSettings { it.copy(activeLanguage = lang) }
+    }
+
+    fun toggleBookmark(storyId: String) {
+        val story = allStories.firstOrNull { it.id == storyId } ?: return
+        val chapterId = uiState.value.progressByStory[storyId]?.currentChapterId ?: story.startChapterId
+        val currentlyBookmarked = storyId in uiState.value.bookmarkedStoryIds
+        viewModelScope.launch {
+            repository.toggleBookmark(storyId, chapterId, currentlyBookmarked)
+        }
     }
 
     fun pickRandomStoryId(): String? = uiState.value.stories.randomOrNull()?.id
