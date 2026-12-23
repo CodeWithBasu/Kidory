@@ -337,6 +337,58 @@ object KidoryIcons {
         }
     }
 
+    val Heart: ImageVector by lazy {
+        vector("Heart") {
+            stroke(2f) {
+                moveTo(12f, 19.5f)
+                curveTo(7f, 16f, 4f, 12.8f, 4f, 9.2f)
+                curveTo(4f, 6.7f, 5.9f, 5f, 8.2f, 5f)
+                curveTo(9.8f, 5f, 11.1f, 5.8f, 12f, 7.2f)
+                curveTo(12.9f, 5.8f, 14.2f, 5f, 15.8f, 5f)
+                curveTo(18.1f, 5f, 20f, 6.7f, 20f, 9.2f)
+                curveTo(20f, 12.8f, 17f, 16f, 12f, 19.5f); close()
+            }
+        }
+    }
+
+    val HeartFilled: ImageVector by lazy {
+        vector("HeartFilled") {
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 20f)
+                curveTo(6.8f, 16.3f, 3.8f, 13f, 3.8f, 9.2f)
+                curveTo(3.8f, 6.5f, 5.8f, 4.7f, 8.2f, 4.7f)
+                curveTo(9.8f, 4.7f, 11.2f, 5.6f, 12f, 7f)
+                curveTo(12.8f, 5.6f, 14.2f, 4.7f, 15.8f, 4.7f)
+                curveTo(18.2f, 4.7f, 20.2f, 6.5f, 20.2f, 9.2f)
+                curveTo(20.2f, 13f, 17.2f, 16.3f, 12f, 20f); close()
+            }
+        }
+    }
+
+    val Grid: ImageVector by lazy {
+        vector("Grid") {
+            stroke(2f) {
+                moveTo(4f, 4f); horizontalLineTo(10f); verticalLineTo(10f); horizontalLineTo(4f); close()
+                moveTo(14f, 4f); horizontalLineTo(20f); verticalLineTo(10f); horizontalLineTo(14f); close()
+                moveTo(4f, 14f); horizontalLineTo(10f); verticalLineTo(20f); horizontalLineTo(4f); close()
+                moveTo(14f, 14f); horizontalLineTo(20f); verticalLineTo(20f); horizontalLineTo(14f); close()
+            }
+        }
+    }
+
+    val ListView: ImageVector by lazy {
+        vector("ListView") {
+            stroke(2f) {
+                moveTo(8f, 6f); horizontalLineTo(20f)
+                moveTo(8f, 12f); horizontalLineTo(20f)
+                moveTo(8f, 18f); horizontalLineTo(20f)
+            }
+            circle(4.5f, 6f, 1.3f, filled = true)
+            circle(4.5f, 12f, 1.3f, filled = true)
+            circle(4.5f, 18f, 1.3f, filled = true)
+        }
+    }
+
     private fun vector(name: String, build: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply(build).build()
 
