@@ -233,7 +233,7 @@ class ReaderViewModel(
     fun toggleAudioBar() { showAudioBar.value = !showAudioBar.value }
     fun toggleSettingsSheet() { haptics.subtleTick(); showSettings.value = !showSettings.value }
     fun dismissSettingsSheet() { showSettings.value = false }
-    fun setTheme(theme: ReadingTheme) { haptics.subtleTick(); repository.updateSettings { it.copy(theme = theme) } }
+    fun setTheme(theme: ReadingTheme) { haptics.subtleTick(); repository.updateSettings { it.copy(theme = theme, followSystemTheme = false) } }
     fun setLanguage(lang: StoryLanguage) { haptics.subtleTick(); repository.updateSettings { it.copy(activeLanguage = lang) } }
     fun changeFontSize(delta: Int) { haptics.subtleTick(); repository.updateSettings { it.copy(fontSizeSp = (it.fontSizeSp + delta).coerceIn(15, 26)) } }
     fun setBrightness(value: Float) { repository.updateSettings { it.copy(brightness = value.coerceIn(0.25f, 1f)) } }
