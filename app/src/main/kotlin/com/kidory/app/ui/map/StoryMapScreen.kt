@@ -57,6 +57,7 @@ import com.kidory.app.domain.model.Story
 import com.kidory.app.domain.model.StoryLanguage
 import com.kidory.app.domain.model.StoryMapLayout
 import com.kidory.app.domain.model.StoryProgress
+import com.kidory.app.ui.components.AmbientGlowPulse
 import com.kidory.app.ui.components.KidoryIcons
 import com.kidory.app.ui.theme.KidoryThemeTokens
 import kotlin.math.roundToInt
@@ -191,21 +192,29 @@ fun StoryMapScreen(
                             .width(92.dp)
                             .clickable { focusedChapterId = chapter.id },
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = fill,
-                            border = BorderStroke(
-                                if (isSelected) 2.5.dp else 1.5.dp,
-                                SolidColor(if (isSelected) palette.textPrimary else if (chapter.isSecret) palette.accentPrimary else palette.dividerSubtle),
-                            ),
-                            modifier = Modifier.size(nodeSize),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                when {
-                                    chapter.endingKind != null -> Icon(KidoryIcons.Sparkle, null, tint = if (visited) Color(0xFF14110D) else palette.textSecondary, modifier = Modifier.size(18.dp))
-                                    chapter.isSecret && !visited -> Icon(KidoryIcons.Lock, null, tint = palette.accentPrimary, modifier = Modifier.size(16.dp))
-                                    visited -> Icon(KidoryIcons.Check, null, tint = Color(0xFF14110D), modifier = Modifier.size(18.dp))
-                                    else -> Text("${node.depth + 1}", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp)) {
+                            if (isCurrent || (chapter.endingKind != null && visited)) {
+                                AmbientGlowPulse(
+                                    color = if (isCurrent) palette.accentSecondary else palette.accentPrimary,
+                                    radiusDp = 28.dp,
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = fill,
+                                border = BorderStroke(
+                                    if (isSelected) 2.5.dp else 1.5.dp,
+                                    SolidColor(if (isSelected) palette.textPrimary else if (chapter.isSecret) palette.accentPrimary else palette.dividerSubtle),
+                                ),
+                                modifier = Modifier.size(nodeSize),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    when {
+                                        chapter.endingKind != null -> Icon(KidoryIcons.Sparkle, null, tint = if (visited) Color(0xFF14110D) else palette.textSecondary, modifier = Modifier.size(18.dp))
+                                        chapter.isSecret && !visited -> Icon(KidoryIcons.Lock, null, tint = palette.accentPrimary, modifier = Modifier.size(16.dp))
+                                        visited -> Icon(KidoryIcons.Check, null, tint = Color(0xFF14110D), modifier = Modifier.size(18.dp))
+                                        else -> Text("${node.depth + 1}", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
+                                    }
                                 }
                             }
                         }
