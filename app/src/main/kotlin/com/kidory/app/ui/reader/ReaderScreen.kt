@@ -3,6 +3,7 @@ package com.kidory.app.ui.reader
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -48,7 +49,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,9 +73,13 @@ import com.kidory.app.domain.model.SpeakerRole
 import com.kidory.app.domain.model.StoryBeat
 import com.kidory.app.domain.model.StoryLanguage
 import com.kidory.app.domain.model.TextAlignMode
+import com.kidory.app.ui.components.AmbientGlowPulse
 import com.kidory.app.ui.components.ChapterSceneBanner
 import com.kidory.app.ui.components.KidoryIcons
+import com.kidory.app.ui.components.MorphingMixerSlider
 import com.kidory.app.ui.components.ParticleCanvas
+import com.kidory.app.ui.components.RulerSpeedSlider
+import com.kidory.app.ui.components.tactilePress
 import com.kidory.app.ui.theme.KidoryPalette
 import com.kidory.app.ui.theme.toPalette
 import kotlinx.coroutines.delay
@@ -99,6 +106,8 @@ fun ReaderScreen(
     onToggleBeatMode: () -> Unit,
     onToggleCoReading: () -> Unit,
     onNarrationVolumeChange: (Float) -> Unit,
+    onNarrationSpeedChange: (Float) -> Unit,
+    onRulerTick: () -> Unit,
     onAmbientVolumeChange: (Float) -> Unit,
     onToggleMute: () -> Unit,
     onCycleSleepTimer: () -> Unit,
@@ -371,6 +380,8 @@ fun ReaderScreen(
                 onAlignChange = onAlignChange,
                 onToggleBeatMode = onToggleBeatMode,
                 onToggleCoReading = onToggleCoReading,
+                onNarrationSpeedChange = onNarrationSpeedChange,
+                onRulerTick = onRulerTick,
                 onClose = onDismissSettings,
             )
         }
@@ -446,15 +457,17 @@ private fun ChoiceCard(
 ) {
     val unlocked = evaluated.isUnlocked
     val isSecret = evaluated.choice.isSecretRoute
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(18.dp),
         color = if (unlocked) palette.surfaceCard else palette.surfaceCard.copy(alpha = 0.45f),
         border = BorderStroke(
             width = if (isSecret && unlocked) 1.5.dp else 1.dp,
             brush = SolidColor(if (isSecret && unlocked) accent else palette.dividerSubtle),
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().tactilePress(interaction),
     ) {
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -499,15 +512,52 @@ private fun EndingPanel(
         EndingKind.GOLDEN -> palette.successMint
         else -> palette.accentSecondary
     }
+    // Spotify Wrapped-inspired staggered unlock reveal choreography
+    var revealed by remember(chapter.id) { mutableStateOf(false) }
+    LaunchedEffect(chapter.id) {
+        delay(80L)
+        revealed = true
+    }
+    val cardScale by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0.90f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = 320f),
+        label = "endingCardScale",
+    )
+    val badgeScale by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0.3f,
+        animationSpec = spring(dampingRatio = 0.50f, stiffness = 280f),
+        label = "endingBadgeScale",
+    )
+
     Surface(
         shape = RoundedCornerShape(22.dp),
         color = palette.surfaceCard,
-        border = BorderStroke(1.5.dp, SolidColor(color.copy(alpha = 0.6f))),
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        border = BorderStroke(1.5.dp, SolidColor(color.copy(alpha = 0.68f))),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+                alpha = if (revealed) 1f else 0.2f
+            },
     ) {
         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(KidoryIcons.Sparkle, null, tint = color, modifier = Modifier.size(28.dp))
-            Spacer(Modifier.height(6.dp))
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
+                AmbientGlowPulse(color = color, radiusDp = 32.dp)
+                Icon(
+                    KidoryIcons.Sparkle,
+                    null,
+                    tint = color,
+                    modifier = Modifier
+                        .size(30.dp)
+                        .graphicsLayer {
+                            scaleX = badgeScale
+                            scaleY = badgeScale
+                        },
+                )
+            }
+            Spacer(Modifier.height(4.dp))
             Text(chapter.endingKind?.displayName?.uppercase() ?: "ENDING", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp), color = color)
             Spacer(Modifier.height(4.dp))
             Text(chapter.endingTitle?.resolve(lang) ?: chapter.shortLabel, style = MaterialTheme.typography.headlineSmall, color = ink, textAlign = TextAlign.Center)
@@ -577,28 +627,27 @@ private fun DualTrackAudioBar(
                     Icon(if (isSpeaking) KidoryIcons.Pause else KidoryIcons.Play, contentDescription = "Read aloud", tint = Color(0xFF14110D), modifier = Modifier.size(18.dp))
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Voice", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
-                Slider(
-                    value = narrationVolume,
-                    onValueChange = onNarrationVolChange,
-                    colors = SliderDefaults.colors(thumbColor = palette.accentPrimary, activeTrackColor = palette.accentPrimary),
-                    modifier = Modifier.height(22.dp),
-                )
-            }
-            Spacer(Modifier.width(6.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (isMuted) "Muted" else "Ambient", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
-                }
-                Slider(
-                    value = if (isMuted) 0f else ambientVolume,
-                    onValueChange = onAmbientVolChange,
-                    colors = SliderDefaults.colors(thumbColor = palette.successMint, activeTrackColor = palette.successMint),
-                    modifier = Modifier.height(22.dp),
-                )
-            }
+            Spacer(Modifier.width(10.dp))
+            MorphingMixerSlider(
+                label = "Voice",
+                value = narrationVolume,
+                onValueChange = onNarrationVolChange,
+                activeColor = palette.accentPrimary,
+                trackColor = palette.dividerSubtle,
+                textColor = palette.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(10.dp))
+            MorphingMixerSlider(
+                label = if (isMuted) "Muted" else "Ambient",
+                value = if (isMuted) 0f else ambientVolume,
+                onValueChange = onAmbientVolChange,
+                activeColor = palette.successMint,
+                trackColor = palette.dividerSubtle,
+                textColor = palette.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(4.dp))
             IconButton(onClick = onToggleMute, modifier = Modifier.size(34.dp)) {
                 Icon(if (isMuted) KidoryIcons.VolumeOff else KidoryIcons.VolumeOn, null, tint = palette.textPrimary, modifier = Modifier.size(18.dp))
             }
@@ -624,6 +673,8 @@ private fun ReaderSettingsSheet(
     onAlignChange: (TextAlignMode) -> Unit,
     onToggleBeatMode: () -> Unit,
     onToggleCoReading: () -> Unit,
+    onNarrationSpeedChange: (Float) -> Unit,
+    onRulerTick: () -> Unit,
     onClose: () -> Unit,
 ) {
     val palette = settings.theme.toPalette()
@@ -707,7 +758,15 @@ private fun ReaderSettingsSheet(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
+            RulerSpeedSlider(
+                value = settings.narrationSpeed,
+                onValueChange = onNarrationSpeedChange,
+                onStepTick = onRulerTick,
+                accentColor = palette.accentPrimary,
+                inkColor = palette.textPrimary,
+            )
+            Spacer(Modifier.height(10.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Beat-by-Beat Flow", style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
                 Switch(checked = settings.beatByBeatMode, onCheckedChange = { onToggleBeatMode() }, colors = SwitchDefaults.colors(checkedTrackColor = palette.accentPrimary))
