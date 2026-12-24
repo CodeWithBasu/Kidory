@@ -1,6 +1,8 @@
 package com.kidory.app.ui.navigation
 
 import android.content.Intent
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +20,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import com.kidory.app.KidoryApplication
 import com.kidory.app.domain.model.AmbientMood
@@ -37,6 +40,7 @@ import com.kidory.app.ui.reader.ReaderScreen
 import com.kidory.app.ui.reader.ReaderViewModel
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun KidoryNavigation(app: KidoryApplication) {
     val settings by app.repository.readerSettings.collectAsStateWithLifecycle()
@@ -69,12 +73,14 @@ fun KidoryNavigation(app: KidoryApplication) {
         switchRootTab(backStack, dest)
     }
 
-    NavDisplay(
-        backStack = backStack,
-        onBack = { backStack.removeLastOrNull() },
-        transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
-        popTransitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(160)) },
-        entryProvider = entryProvider {
+    SharedTransitionLayout {
+        val sharedScope = this
+        NavDisplay(
+            backStack = backStack,
+            onBack = { backStack.removeLastOrNull() },
+            transitionSpec = { fadeIn(tween(240)) togetherWith fadeOut(tween(180)) },
+            popTransitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(160)) },
+            entryProvider = entryProvider {
             entry<OnboardingKey> {
                 OnboardingScreen(
                     onComplete = { world, languages, active ->
@@ -142,6 +148,8 @@ fun KidoryNavigation(app: KidoryApplication) {
                         app.audioEngine.setVolumeAndMute(settings.ambientVolume, nextMuted)
                     },
                     onTabSelect = onTabSelect,
+                    sharedTransitionScope = sharedScope,
+                    animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                 )
             }
 
@@ -179,6 +187,7 @@ fun KidoryNavigation(app: KidoryApplication) {
                     isNarrationPlaying = narrationSpeaking,
                     ambientVolume = settings.ambientVolume,
                     narrationVolume = settings.narrationVolume,
+                    narrationSpeed = settings.narrationSpeed,
                     sleepOption = sleepOption,
                     sleepSecondsRemaining = sleepSeconds,
                     onMoodSelect = { mood ->
@@ -209,6 +218,11 @@ fun KidoryNavigation(app: KidoryApplication) {
                         app.repository.updateSettings { it.copy(narrationVolume = v) }
                         app.narrationEngine.setVolume(v)
                     },
+                    onNarrationSpeedChange = { speed ->
+                        app.repository.updateSettings { it.copy(narrationSpeed = speed) }
+                        app.narrationEngine.setSpeed(speed)
+                    },
+                    onRulerTick = { app.hapticEngine.subtleTick() },
                     onSleepOptionSelect = { opt ->
                         app.hapticEngine.subtleTick()
                         app.audioEngine.setSleepTimer(opt)
@@ -242,6 +256,8 @@ fun KidoryNavigation(app: KidoryApplication) {
                         app.hapticEngine.subtleTick()
                         backStack.add(StoryMapKey(key.storyId))
                     },
+                    sharedTransitionScope = sharedScope,
+                    animatedVisibilityScope = LocalNavAnimatedContentScope.current,
                 )
             }
 
@@ -281,6 +297,8 @@ fun KidoryNavigation(app: KidoryApplication) {
                     onToggleBeatMode = vm::toggleBeatMode,
                     onToggleCoReading = vm::toggleCoReading,
                     onNarrationVolumeChange = vm::setNarrationVolume,
+                    onNarrationSpeedChange = vm::setNarrationSpeed,
+                    onRulerTick = vm::onRulerTick,
                     onAmbientVolumeChange = vm::setAmbientVolume,
                     onToggleMute = vm::toggleAmbientMute,
                     onCycleSleepTimer = vm::cycleSleepTimer,
@@ -366,6 +384,7 @@ fun KidoryNavigation(app: KidoryApplication) {
             }
         },
     )
+    }
 }
 
 private fun switchRootTab(backStack: NavBackStack<NavKey>, destination: NavKey) {
