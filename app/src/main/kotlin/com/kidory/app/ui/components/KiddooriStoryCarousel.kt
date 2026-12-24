@@ -1,14 +1,19 @@
 package com.kidory.app.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.CarouselDefaults
 import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
@@ -40,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,9 +56,6 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Immutable UI model for featured stories inside Kidory's Hero Carousel.
- */
 @Immutable
 data class StoryCarouselItem(
     val id: String,
@@ -64,13 +68,14 @@ data class StoryCarouselItem(
 )
 
 /**
- * Smooth 120Hz GPU-masked Hero Story Carousel using Material 3 HorizontalCenteredHeroCarousel:
- * - Centered hero framing (maxWidth - 32.dp, 360.dp height, 8.dp peek gap, 28.dp corners)
- * - Dot-free clean bottom edge
- * - Gentle 5-second auto-advance pausing while scrolling
- * - Tap a side peeking card to center it; tap the centered card to open the story
+ * 120Hz GPU-masked Hero Story Carousel combining:
+ * - Material 3 HorizontalCenteredHeroCarousel (dot-free clean hero framing)
+ * - Air India inner-image horizontal parallax (21ar/open-ui Shots 0743)
+ * - CRED subtle 3D Y-axis card tilt on side cards (21ar/open-ui Shots 1423)
+ * - Canopi SharedTransitionLayout hero morph into StoryDetailScreen
+ * - Tactile spring press bounce + 5-second touch-aware auto-advance
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun KiddooriStoryCarousel(
     stories: List<StoryCarouselItem>,
@@ -80,6 +85,8 @@ fun KiddooriStoryCarousel(
     onOpenStory: (StoryCarouselItem, List<StoryCarouselItem>) -> Unit,
     onToggleMute: (() -> Unit)? = null,
     autoAdvanceMs: Long = 5000L,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
     modifier: Modifier = Modifier,
 ) {
     val featured = remember(stories) { stories.take(20) }
@@ -111,6 +118,7 @@ fun KiddooriStoryCarousel(
             state = carouselState,
             maxItemWidth = heroMaxWidth,
             itemSpacing = 8.dp,
+            flingBehavior = CarouselDefaults.singleAdvanceFlingBehavior(carouselState),
             contentPadding = PaddingValues(horizontal = 16.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -120,10 +128,38 @@ fun KiddooriStoryCarousel(
             val isActive = activeStoryId == story.id
             val isCentered = carouselState.currentItem == index
             val cardTint = remember(story.tintHex) { Color(story.tintHex) }
+            val interaction = remember { MutableInteractionSource() }
+
+            // Compute focus ratio (0 = fully collapsed side card, 1 = centered hero)
+            val maxItemSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
+            val shrink = (1f - (carouselItemDrawInfo.size / maxItemSize)).coerceIn(0f, 1f)
+            val sign = when {
+                index < carouselState.currentItem -> -1f
+                index > carouselState.currentItem -> 1f
+                else -> 0f
+            }
+
+            val sharedCoverMod = if (isCentered && sharedTransitionScope != null && animatedVisibilityScope != null) {
+                with(sharedTransitionScope) {
+                    Modifier.sharedBounds(
+                        sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        boundsTransform = { _, _ -> spring(stiffness = 380f, dampingRatio = 0.86f) },
+                    )
+                }
+            } else {
+                Modifier
+            }
 
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .graphicsLayer {
+                        // CRED-style subtle 3D tilt on flanking cards
+                        rotationY = -sign * shrink * 8.5f
+                        cameraDistance = 14f * density
+                    }
+                    .then(sharedCoverMod)
                     .maskClip(heroShape)
                     .maskBorder(
                         border = BorderStroke(
@@ -132,7 +168,8 @@ fun KiddooriStoryCarousel(
                         ),
                         shape = heroShape,
                     )
-                    .clickable {
+                    .tactilePress(interaction, pressedScale = 0.97f)
+                    .clickable(interactionSource = interaction, indication = null) {
                         if (isCentered) {
                             onOpenStory(story, latestFeatured)
                         } else {
@@ -140,7 +177,6 @@ fun KiddooriStoryCarousel(
                         }
                     },
             ) {
-                // Atmospheric fallback gradient shown if coverRes is null
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -155,17 +191,23 @@ fun KiddooriStoryCarousel(
                         ),
                 )
 
-                // Bundled WebP cover rendered directly with zero Coil / network dependency
+                // Air India-style inner-image horizontal parallax inside masked card frame
                 if (story.coverRes != null) {
                     Image(
                         painter = painterResource(story.coverRes),
                         contentDescription = story.title,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val zoom = 1.12f - (1f - shrink) * 0.08f
+                                scaleX = zoom
+                                scaleY = zoom
+                                translationX = sign * shrink * 42f
+                            },
                     )
                 }
 
-                // Bottom cinematic scrim for crisp text readability
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -174,7 +216,7 @@ fun KiddooriStoryCarousel(
                                 colors = listOf(
                                     Color.Transparent,
                                     Color.Transparent,
-                                    Color.Black.copy(alpha = 0.80f),
+                                    Color.Black.copy(alpha = 0.82f),
                                 ),
                             ),
                         ),
@@ -211,7 +253,6 @@ fun KiddooriStoryCarousel(
                     )
                 }
 
-                // Top-right Audio icon or Ambient Mute toggle on centered card
                 if (isCentered && onToggleMute != null) {
                     Box(
                         modifier = Modifier
@@ -250,7 +291,6 @@ fun KiddooriStoryCarousel(
                     }
                 }
 
-                // Bottom-left Title & Metadata (cleanly shown only on centered card so side peek strips stay pure art)
                 AnimatedVisibility(
                     visible = isCentered,
                     enter = fadeIn(),
