@@ -1,11 +1,16 @@
 package com.kidory.app.ui.detail
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,8 +65,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kidory.app.domain.model.StoryLanguage
+import com.kidory.app.ui.components.AppleBooksMenuPop
 import com.kidory.app.ui.components.KidoryIcons
+import com.kidory.app.ui.components.MenuPopAction
 import com.kidory.app.ui.components.storyCoverRes
+import com.kidory.app.ui.components.tactilePress
 import com.kidory.app.ui.theme.parseHexColor
 
 /**
@@ -75,6 +81,7 @@ import com.kidory.app.ui.theme.parseHexColor
  * - Editorial drop-cap synopsis paragraph over stratified earthy/mood backdrop
  * - Floating side-by-side Preview / Read & vibrant Listen pill buttons
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun StoryDetailScreen(
     state: StoryDetailUiState,
@@ -84,6 +91,8 @@ fun StoryDetailScreen(
     onAudioPreviewToggle: () -> Unit,
     onReadClick: (String?) -> Unit,
     onOpenMapClick: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val story = state.story ?: return
     val baseTint = parseHexColor(story.surfaceHex, Color(0xFF4F2F28))
@@ -120,11 +129,22 @@ fun StoryDetailScreen(
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(deepSurface, deeperBottom))),
     ) {
-        // 1. Pinned Hero Illustration (strictly clipped, smooth parallax & deepening shadow blend)
+        // 1. Pinned Hero Illustration (strictly clipped, smooth parallax & Canopi shared bounds morph)
+        val sharedHeroMod = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+            with(sharedTransitionScope) {
+                Modifier.sharedBounds(
+                    sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    boundsTransform = { _, _ -> spring(stiffness = 380f, dampingRatio = 0.86f) },
+                )
+            }
+        } else Modifier
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(470.dp)
+                .then(sharedHeroMod)
                 .clipToBounds(),
         ) {
             Image(
@@ -363,37 +383,33 @@ fun StoryDetailScreen(
                     ),
                     color = Color.White,
                 )
-                Box {
-                    Surface(
-                        onClick = { showMenu = true },
-                        shape = CircleShape,
-                        color = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
-                        modifier = Modifier.size(40.dp),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(KidoryIcons.MoreVert, contentDescription = "More options", tint = Color.White, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                    DropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text(if (state.isBookmarked) "Remove Bookmark" else "Bookmark Story") },
-                            onClick = {
-                                showMenu = false
-                                onBookmarkToggle()
-                            },
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Open Story Map") },
-                            onClick = {
-                                showMenu = false
-                                onOpenMapClick()
-                            },
-                        )
-                    }
-                }
+                AppleBooksMenuPop(
+                    expanded = showMenu,
+                    onToggle = { showMenu = !showMenu },
+                    onDismiss = { showMenu = false },
+                    triggerBg = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
+                    popupSurface = deeperBottom.copy(alpha = 0.94f),
+                    actions = listOf(
+                        MenuPopAction(
+                            label = if (state.isBookmarked) "Saved" else "Bookmark",
+                            icon = if (state.isBookmarked) KidoryIcons.BookmarkFilled else KidoryIcons.Bookmark,
+                            tint = if (state.isBookmarked) Color(0xFFF5B041) else Color.White,
+                            onClick = onBookmarkToggle,
+                        ),
+                        MenuPopAction(
+                            label = "Story Map",
+                            icon = KidoryIcons.Map,
+                            tint = Color(0xFFB7B0FF),
+                            onClick = onOpenMapClick,
+                        ),
+                        MenuPopAction(
+                            label = if (state.isAmbientPlaying) "Stop Audio" else "Ambient Preview",
+                            icon = if (state.isAmbientPlaying) KidoryIcons.VolumeOff else KidoryIcons.Audio,
+                            tint = Color(0xFF73D2DE),
+                            onClick = onAudioPreviewToggle,
+                        ),
+                    ),
+                )
             }
         }
 
@@ -416,12 +432,15 @@ fun StoryDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                val readInteraction = remember { MutableInteractionSource() }
+                val listenInteraction = remember { MutableInteractionSource() }
                 Surface(
                     onClick = { onReadClick(state.progress?.currentChapterId) },
+                    interactionSource = readInteraction,
                     shape = CircleShape,
                     color = Color.White.copy(alpha = 0.16f),
                     border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.14f))),
-                    modifier = Modifier.weight(1f).height(54.dp),
+                    modifier = Modifier.weight(1f).height(54.dp).tactilePress(readInteraction),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -439,10 +458,11 @@ fun StoryDetailScreen(
 
                 Surface(
                     onClick = onAudioPreviewToggle,
+                    interactionSource = listenInteraction,
                     shape = CircleShape,
                     color = if (state.isAmbientPlaying) Color(0xFFF5B041) else listenAccent,
                     shadowElevation = 6.dp,
-                    modifier = Modifier.weight(1f).height(54.dp),
+                    modifier = Modifier.weight(1f).height(54.dp).tactilePress(listenInteraction),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
