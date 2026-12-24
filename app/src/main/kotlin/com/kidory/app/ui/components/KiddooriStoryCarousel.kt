@@ -1,5 +1,8 @@
 package com.kidory.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -247,30 +250,35 @@ fun KiddooriStoryCarousel(
                     }
                 }
 
-                // Bottom-left Title & Metadata
-                Column(
+                // Bottom-left Title & Metadata (cleanly shown only on centered card so side peek strips stay pure art)
+                AnimatedVisibility(
+                    visible = isCentered,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                 ) {
-                    Text(
-                        text = story.title,
-                        color = Color.White,
-                        fontSize = 21.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = story.subtitle,
-                        color = Color.White.copy(alpha = 0.82f),
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column {
+                        Text(
+                            text = story.title,
+                            color = Color.White,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = story.subtitle,
+                            color = Color.White.copy(alpha = 0.82f),
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
