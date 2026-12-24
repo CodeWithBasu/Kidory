@@ -571,7 +571,7 @@ private fun EndingPanel(
             Button(
                 onClick = onOpenMap,
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color(0xFF14110D)),
+                colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = palette.onAccent),
                 modifier = Modifier.fillMaxWidth().height(46.dp),
             ) {
                 Icon(KidoryIcons.Map, null, modifier = Modifier.size(17.dp))
@@ -624,7 +624,7 @@ private fun DualTrackAudioBar(
         ) {
             Surface(onClick = onToggleNarration, shape = CircleShape, color = palette.accentPrimary, modifier = Modifier.size(36.dp)) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(if (isSpeaking) KidoryIcons.Pause else KidoryIcons.Play, contentDescription = "Read aloud", tint = Color(0xFF14110D), modifier = Modifier.size(18.dp))
+                    Icon(if (isSpeaking) KidoryIcons.Pause else KidoryIcons.Play, contentDescription = "Read aloud", tint = palette.onAccent, modifier = Modifier.size(18.dp))
                 }
             }
             Spacer(Modifier.width(10.dp))
@@ -730,7 +730,7 @@ private fun ReaderSettingsSheet(
                         modifier = Modifier.weight(1f),
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 8.dp)) {
-                            Text(lang.nativeLabel, style = MaterialTheme.typography.labelLarge, color = if (active) Color(0xFF14110D) else palette.textPrimary)
+                            Text(lang.nativeLabel, style = MaterialTheme.typography.labelLarge, color = if (active) palette.onAccent else palette.textPrimary)
                         }
                     }
                 }
@@ -752,7 +752,7 @@ private fun ReaderSettingsSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(TextAlignMode.START to KidoryIcons.AlignLeft, TextAlignMode.CENTER to KidoryIcons.AlignCenter, TextAlignMode.JUSTIFY to KidoryIcons.AlignJustify).forEach { (a, ic) ->
                         Surface(onClick = { onAlignChange(a) }, shape = RoundedCornerShape(10.dp), color = if (settings.textAlign == a) palette.accentPrimary else palette.surfaceCard, modifier = Modifier.size(38.dp)) {
-                            Box(contentAlignment = Alignment.Center) { Icon(ic, null, tint = if (settings.textAlign == a) Color(0xFF14110D) else palette.textPrimary, modifier = Modifier.size(18.dp)) }
+                            Box(contentAlignment = Alignment.Center) { Icon(ic, null, tint = if (settings.textAlign == a) palette.onAccent else palette.textPrimary, modifier = Modifier.size(18.dp)) }
                         }
                     }
                 }
