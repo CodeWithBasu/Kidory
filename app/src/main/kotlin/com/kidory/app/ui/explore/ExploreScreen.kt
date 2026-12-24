@@ -192,7 +192,7 @@ private fun WorldFilterPill(label: String, selected: Boolean, onClick: () -> Uni
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) Color(0xFF14110D) else palette.textSecondary,
+            color = if (selected) palette.onAccent else palette.textSecondary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
         )
     }
