@@ -1,6 +1,7 @@
 package com.kidory.app.ui.detail
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
@@ -352,65 +353,71 @@ fun StoryDetailScreen(
             }
         }
 
-        // 3. Pinned Top Bar ("←  Story Details  ⋮") safely below status bar icons
+        // 3. Pinned Top Bar ("←  Book Details  ⋮") safely below status bar icons
+        BackHandler(enabled = showMenu) { showMenu = false }
+        val topScrimAlpha = ((1f - topBarAlpha) * 0.28f).coerceIn(0f, 0.28f)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Black.copy(alpha = topScrimAlpha),
+                            Color.Transparent,
+                        ),
+                    ),
+                )
                 .background(deepSurface.copy(alpha = topBarAlpha))
                 .statusBarsPadding()
                 .padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
+                modifier = Modifier.size(40.dp).align(Alignment.TopStart),
             ) {
-                Surface(
-                    onClick = onBack,
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(KidoryIcons.Back, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(KidoryIcons.Back, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(20.dp))
                 }
-                Text(
-                    text = "Book Details",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 6f),
-                    ),
-                    color = Color.White,
-                )
-                AppleBooksMenuPop(
-                    expanded = showMenu,
-                    onToggle = { showMenu = !showMenu },
-                    onDismiss = { showMenu = false },
-                    triggerBg = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
-                    popupSurface = deeperBottom.copy(alpha = 0.94f),
-                    actions = listOf(
-                        MenuPopAction(
-                            label = if (state.isBookmarked) "Saved" else "Bookmark",
-                            icon = if (state.isBookmarked) KidoryIcons.BookmarkFilled else KidoryIcons.Bookmark,
-                            tint = if (state.isBookmarked) Color(0xFFF5B041) else Color.White,
-                            onClick = onBookmarkToggle,
-                        ),
-                        MenuPopAction(
-                            label = "Story Map",
-                            icon = KidoryIcons.Map,
-                            tint = Color(0xFFB7B0FF),
-                            onClick = onOpenMapClick,
-                        ),
-                        MenuPopAction(
-                            label = if (state.isAmbientPlaying) "Stop Audio" else "Ambient Preview",
-                            icon = if (state.isAmbientPlaying) KidoryIcons.VolumeOff else KidoryIcons.Audio,
-                            tint = Color(0xFF73D2DE),
-                            onClick = onAudioPreviewToggle,
-                        ),
-                    ),
-                )
             }
+            Text(
+                text = "Book Details",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 1f), 8f),
+                ),
+                color = Color.White,
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 9.dp),
+            )
+            AppleBooksMenuPop(
+                expanded = showMenu,
+                onToggle = { showMenu = !showMenu },
+                onDismiss = { showMenu = false },
+                triggerBg = Color.White.copy(alpha = if (topBarAlpha < 0.4f) 0.24f else 0.14f),
+                popupSurface = deeperBottom.copy(alpha = 0.94f),
+                modifier = Modifier.align(Alignment.TopEnd),
+                actions = listOf(
+                    MenuPopAction(
+                        label = if (state.isBookmarked) "Saved" else "Bookmark",
+                        icon = if (state.isBookmarked) KidoryIcons.BookmarkFilled else KidoryIcons.Bookmark,
+                        tint = if (state.isBookmarked) Color(0xFFF5B041) else Color.White,
+                        onClick = onBookmarkToggle,
+                    ),
+                    MenuPopAction(
+                        label = "Story Map",
+                        icon = KidoryIcons.Map,
+                        tint = Color(0xFFB7B0FF),
+                        onClick = onOpenMapClick,
+                    ),
+                    MenuPopAction(
+                        label = if (state.isAmbientPlaying) "Stop Audio" else "Ambient Preview",
+                        icon = if (state.isAmbientPlaying) KidoryIcons.VolumeOff else KidoryIcons.Audio,
+                        tint = Color(0xFF73D2DE),
+                        onClick = onAudioPreviewToggle,
+                    ),
+                ),
+            )
         }
 
         // 4. Docked Dual Pill Buttons ("Preview / Read" | "Listen") matching Image 1
