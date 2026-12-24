@@ -74,6 +74,7 @@ class ReaderViewModel(
             haptics.enabled = prefs.hapticsEnabled
             haptics.bedtimeSilent = prefs.bedtimeMode
             narrationEngine.setVolume(prefs.narrationVolume)
+            narrationEngine.setSpeed(prefs.narrationSpeed)
             audioEngine.setVolumeAndMute(prefs.ambientVolume, prefs.ambientMuted)
             val mood = startChapter?.ambient ?: story?.defaultAmbient ?: AmbientMood.FLUTE
             if (!prefs.ambientMuted) audioEngine.playMood(mood)
@@ -245,6 +246,16 @@ class ReaderViewModel(
         val c = vol.coerceIn(0f, 1f)
         repository.updateSettings { it.copy(narrationVolume = c) }
         narrationEngine.setVolume(c)
+    }
+
+    fun setNarrationSpeed(speed: Float) {
+        val c = speed.coerceIn(0.75f, 1.50f)
+        repository.updateSettings { it.copy(narrationSpeed = c) }
+        narrationEngine.setSpeed(c)
+    }
+
+    fun onRulerTick() {
+        haptics.subtleTick()
     }
 
     fun setAmbientVolume(vol: Float) {
