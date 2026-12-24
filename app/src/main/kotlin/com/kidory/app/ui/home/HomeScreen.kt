@@ -473,21 +473,21 @@ private fun ExpensiveHeaderPalette(
         )
 
         if (isDark) {
-            // Subtle twilight stars & crescent moon
+            // Subtle twilight stars & crescent moon positioned clear of Search/Bell icons
             listOf(
-                0.44f to 0.14f, 0.58f to 0.22f, 0.72f to 0.10f,
-                0.86f to 0.19f, 0.64f to 0.32f, 0.92f to 0.30f,
+                0.44f to 0.14f, 0.56f to 0.36f, 0.72f to 0.34f,
+                0.86f to 0.36f, 0.48f to 0.28f, 0.69f to 0.14f,
             ).forEach { (fx, fy) ->
                 drawCircle(Color(0xFFFFE599).copy(alpha = 0.72f), 2.8f, Offset(w * fx, h * fy))
             }
-            drawCircle(Color(0xFFFFEAC0), w * 0.055f, Offset(w * 0.80f, h * 0.16f))
-            drawCircle(Color(0xFF231D40), w * 0.048f, Offset(w * 0.78f, h * 0.145f))
+            drawCircle(Color(0xFFFFEAC0), w * 0.050f, Offset(w * 0.62f, h * 0.29f))
+            drawCircle(Color(0xFF282047), w * 0.044f, Offset(w * 0.602f, h * 0.275f))
         } else {
-            // Soft sunlit drifting cloud puffs on right
-            val cloud = Color.White.copy(alpha = 0.55f)
-            drawCircle(cloud, w * 0.065f, Offset(w * 0.72f, h * 0.20f))
-            drawCircle(cloud, w * 0.085f, Offset(w * 0.79f, h * 0.18f))
-            drawCircle(cloud, w * 0.06f, Offset(w * 0.86f, h * 0.21f))
+            // Soft sunlit drifting cloud puffs clear of Search & Bell icons
+            val cloud = Color.White.copy(alpha = 0.58f)
+            drawCircle(cloud, w * 0.052f, Offset(w * 0.58f, h * 0.35f))
+            drawCircle(cloud, w * 0.068f, Offset(w * 0.64f, h * 0.335f))
+            drawCircle(cloud, w * 0.048f, Offset(w * 0.70f, h * 0.355f))
         }
 
         // Far layered sage / twilight hills
@@ -495,25 +495,25 @@ private fun ExpensiveHeaderPalette(
         val nearHillColor = if (isDark) Color(0xFF172736) else Color(0xFF8CA64A)
         val farHill = Path().apply {
             moveTo(0f, h * 0.56f)
-            cubicTo(w * 0.28f, h * 0.44f, w * 0.52f, h * 0.52f, w * 0.74f, h * 0.36f)
-            cubicTo(w * 0.86f, h * 0.28f, w * 0.94f, h * 0.34f, w, h * 0.40f)
+            cubicTo(w * 0.28f, h * 0.45f, w * 0.52f, h * 0.53f, w * 0.74f, h * 0.39f)
+            cubicTo(w * 0.86f, h * 0.32f, w * 0.94f, h * 0.38f, w, h * 0.42f)
             lineTo(w, h); lineTo(0f, h); close()
         }
         drawPath(farHill, farHillColor)
 
         val nearHill = Path().apply {
             moveTo(0f, h * 0.62f)
-            cubicTo(w * 0.32f, h * 0.52f, w * 0.64f, h * 0.66f, w, h * 0.48f)
+            cubicTo(w * 0.32f, h * 0.52f, w * 0.64f, h * 0.66f, w, h * 0.49f)
             lineTo(w, h); lineTo(0f, h); close()
         }
         drawPath(nearHill, nearHillColor)
 
-        // Stylized layered pine trees framing right edge (matching Images 3 & 4)
+        // Stylized layered pine trees positioned cleanly below headline & header icons
         val pineDark = if (isDark) Color(0xFF11212B) else Color(0xFF4F6B2C)
         val pineMid = if (isDark) Color(0xFF1A313D) else Color(0xFF6B8A39)
-        drawPineTree(w * 0.92f, h * 0.54f, w * 0.14f, h * 0.38f, pineDark)
-        drawPineTree(w * 0.66f, h * 0.52f, w * 0.08f, h * 0.22f, pineMid)
-        drawPineTree(w * 0.06f, h * 0.58f, w * 0.10f, h * 0.26f, pineMid)
+        drawPineTree(w * 0.92f, h * 0.56f, w * 0.12f, h * 0.24f, pineDark)
+        drawPineTree(w * 0.66f, h * 0.53f, w * 0.075f, h * 0.18f, pineMid)
+        drawPineTree(w * 0.045f, h * 0.65f, w * 0.08f, h * 0.17f, pineMid)
 
         // Cozy terracotta camping tent perched on right hillside (matching Images 3 & 4)
         val tentX = w * 0.78f
