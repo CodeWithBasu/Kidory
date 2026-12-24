@@ -1,9 +1,14 @@
 package com.kidory.app.ui.home
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.kidory.app.domain.model.AgeWorld
 import com.kidory.app.domain.model.Story
 import com.kidory.app.domain.model.StoryLanguage
+import com.kidory.app.ui.components.AmbientGlowPulse
 import com.kidory.app.ui.components.KidoryBottomBar
 import com.kidory.app.ui.components.KidoryIcons
 import com.kidory.app.ui.components.KiddooriStoryCarousel
@@ -59,6 +65,7 @@ import com.kidory.app.ui.components.StoryCardArtwork
 import com.kidory.app.ui.components.StoryCarouselItem
 import com.kidory.app.ui.components.TopTab
 import com.kidory.app.ui.components.storyCoverRes
+import com.kidory.app.ui.components.tactilePress
 import com.kidory.app.ui.theme.KidoryThemeTokens
 
 /**
@@ -68,6 +75,7 @@ import com.kidory.app.ui.theme.KidoryThemeTokens
  * - Exact Material 3 HorizontalCenteredHeroCarousel (KiddooriStoryCarousel) overlapping halfway
  * - Discover Books, Curated for You, Continue Reading, and Listen Now sections
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun HomeScreen(
     state: HomeUiState,
@@ -81,6 +89,8 @@ fun HomeScreen(
     onToggleBookmark: (String) -> Unit,
     onToggleMute: () -> Unit,
     onTabSelect: (TopTab) -> Unit,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val palette = KidoryThemeTokens.palette
     val burgundy = if (palette.isDark) Color(0xFFB5283C) else Color(0xFF5D1320)
@@ -234,6 +244,8 @@ fun HomeScreen(
                             accentColor = Color(0xFFF5B041),
                             onOpenStory = { item, _ -> onStoryClick(item.id) },
                             onToggleMute = onToggleMute,
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
                         )
                     }
                 }
@@ -275,6 +287,8 @@ fun HomeScreen(
                             story = story,
                             lang = lang,
                             onClick = { onStoryClick(story.id) },
+                            sharedTransitionScope = sharedTransitionScope,
+                            animatedVisibilityScope = animatedVisibilityScope,
                         )
                     }
                 }
@@ -612,12 +626,15 @@ private fun FeaturedLongPillBar(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            KidoryIcons.Sparkle,
-                            contentDescription = null,
-                            tint = Color(0xFFF5B041),
-                            modifier = Modifier.size(11.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(14.dp)) {
+                            AmbientGlowPulse(color = Color(0xFFF5B041), radiusDp = 9.dp)
+                            Icon(
+                                KidoryIcons.Sparkle,
+                                contentDescription = null,
+                                tint = Color(0xFFF5B041),
+                                modifier = Modifier.size(11.dp),
+                            )
+                        }
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = "FEATURED",
@@ -696,11 +713,15 @@ private fun DiscoverTile(
     modifier: Modifier = Modifier,
 ) {
     val palette = KidoryThemeTokens.palette
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = RoundedCornerShape(16.dp),
         color = palette.surfaceElevated,
-        modifier = modifier.height(78.dp),
+        modifier = modifier
+            .height(78.dp)
+            .tactilePress(interaction),
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -725,19 +746,35 @@ private fun DiscoverTile(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CuratedCoverCard(
     story: Story,
     lang: StoryLanguage,
     onClick: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val sharedMod = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(key = "story_curated_${story.id}"),
+                animatedVisibilityScope = animatedVisibilityScope,
+                boundsTransform = { _, _ -> spring(stiffness = 380f, dampingRatio = 0.86f) },
+            )
+        }
+    } else Modifier
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         shadowElevation = 4.dp,
         modifier = Modifier
             .width(114.dp)
             .aspectRatio(0.72f)
-            .clickable(onClick = onClick),
+            .then(sharedMod)
+            .tactilePress(interaction)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             StoryCardArtwork(
