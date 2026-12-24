@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kidory.app.domain.model.AgeWorld
 import com.kidory.app.domain.model.StoryLanguage
+import com.kidory.app.ui.components.AmbientGlowPulse
+import com.kidory.app.ui.components.tactilePress
 import com.kidory.app.ui.theme.KidoryThemeTokens
 import com.kidory.app.ui.theme.accentColors
 
@@ -73,12 +76,15 @@ fun OnboardingScreen(
 
         Spacer(Modifier.height(10.dp))
 
-        // Lantern emblem
-        Canvas(modifier = Modifier.size(68.dp)) {
-            val c = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(palette.accentPrimary.copy(alpha = 0.20f), size.minDimension * 0.50f, c)
-            drawCircle(palette.accentPrimary.copy(alpha = 0.42f), size.minDimension * 0.32f, c)
-            drawCircle(palette.accentPrimary, size.minDimension * 0.16f, c)
+        // Lantern emblem with Mozi-style ambient glow pulse
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(92.dp)) {
+            AmbientGlowPulse(color = palette.accentPrimary, radiusDp = 46.dp)
+            Canvas(modifier = Modifier.size(68.dp)) {
+                val c = Offset(size.width / 2f, size.height / 2f)
+                drawCircle(palette.accentPrimary.copy(alpha = 0.20f), size.minDimension * 0.50f, c)
+                drawCircle(palette.accentPrimary.copy(alpha = 0.42f), size.minDimension * 0.32f, c)
+                drawCircle(palette.accentPrimary, size.minDimension * 0.16f, c)
+            }
         }
 
         Spacer(Modifier.height(12.dp))
@@ -180,17 +186,19 @@ fun OnboardingScreen(
 
         Spacer(Modifier.height(34.dp))
 
+        val ctaInteraction = remember { MutableInteractionSource() }
         Button(
             onClick = {
                 val active = selectedLanguages.firstOrNull() ?: StoryLanguage.EN
                 onComplete(selectedWorld, selectedLanguages, active)
             },
+            interactionSource = ctaInteraction,
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = palette.accentPrimary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
-            modifier = Modifier.fillMaxWidth().height(54.dp),
+            modifier = Modifier.fillMaxWidth().height(54.dp).tactilePress(ctaInteraction),
         ) {
             Text("Start First Story", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
         }
