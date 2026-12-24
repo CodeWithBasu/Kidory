@@ -105,7 +105,7 @@ fun LibraryScreen(
                             Text(
                                 t.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (active) Color(0xFF14110D) else palette.textSecondary,
+                                color = if (active) palette.onAccent else palette.textSecondary,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                             )
                         }
@@ -190,7 +190,7 @@ fun LibraryScreen(
                                 Column(modifier = Modifier.padding(18.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Surface(shape = CircleShape, color = palette.accentPrimary, modifier = Modifier.size(42.dp)) {
-                                            Box(contentAlignment = Alignment.Center) { Icon(KidoryIcons.Flame, null, tint = Color(0xFF14110D), modifier = Modifier.size(20.dp)) }
+                                            Box(contentAlignment = Alignment.Center) { Icon(KidoryIcons.Flame, null, tint = palette.onAccent, modifier = Modifier.size(20.dp)) }
                                         }
                                         Spacer(Modifier.width(12.dp))
                                         Column {
@@ -207,7 +207,7 @@ fun LibraryScreen(
                                                     modifier = Modifier.size(26.dp).background(if (active) palette.accentPrimary else palette.surfaceElevated, CircleShape),
                                                     contentAlignment = Alignment.Center,
                                                 ) {
-                                                    if (active) Icon(KidoryIcons.Check, null, tint = Color(0xFF14110D), modifier = Modifier.size(13.dp))
+                                                    if (active) Icon(KidoryIcons.Check, null, tint = palette.onAccent, modifier = Modifier.size(13.dp))
                                                 }
                                                 Spacer(Modifier.height(4.dp))
                                                 Text(initial, style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
@@ -239,7 +239,7 @@ fun LibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                             ) {
                                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 9.dp)) {
-                                                    Text(t.displayName, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (sel) Color(0xFF14110D) else palette.textPrimary)
+                                                    Text(t.displayName, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = if (sel) palette.onAccent else palette.textPrimary)
                                                 }
                                             }
                                         }
@@ -257,7 +257,7 @@ fun LibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                             ) {
                                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 9.dp)) {
-                                                    Text(l.nativeLabel, style = MaterialTheme.typography.labelMedium, color = if (sel) Color(0xFF14110D) else palette.textPrimary)
+                                                    Text(l.nativeLabel, style = MaterialTheme.typography.labelMedium, color = if (sel) palette.onAccent else palette.textPrimary)
                                                 }
                                             }
                                         }
