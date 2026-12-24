@@ -190,6 +190,7 @@ data class ReaderSettings(
     val textAlign: TextAlignMode = TextAlignMode.START,
     val ambientVolume: Float = 0.55f,
     val narrationVolume: Float = 0.85f,
+    val narrationSpeed: Float = 0.92f,
     val ambientMuted: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val onboardingDone: Boolean = false,
