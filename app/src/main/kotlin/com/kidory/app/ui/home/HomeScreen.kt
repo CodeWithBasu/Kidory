@@ -39,9 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -58,12 +56,14 @@ import com.kidory.app.domain.model.AgeWorld
 import com.kidory.app.domain.model.Story
 import com.kidory.app.domain.model.StoryLanguage
 import com.kidory.app.ui.components.AmbientGlowPulse
+import com.kidory.app.ui.components.AnimatedWaveformBar
 import com.kidory.app.ui.components.KidoryBottomBar
 import com.kidory.app.ui.components.KidoryIcons
 import com.kidory.app.ui.components.KiddooriStoryCarousel
 import com.kidory.app.ui.components.StoryCardArtwork
 import com.kidory.app.ui.components.StoryCarouselItem
 import com.kidory.app.ui.components.TopTab
+import com.kidory.app.ui.components.staggeredEntrance
 import com.kidory.app.ui.components.storyCoverRes
 import com.kidory.app.ui.components.tactilePress
 import com.kidory.app.ui.theme.KidoryThemeTokens
@@ -253,43 +253,47 @@ fun HomeScreen(
 
             // 2. Discover Books (4 soft rounded tiles)
             item {
-                SectionHeader(
-                    title = "Discover Books",
-                    actionLabel = "See All ›",
-                    onAction = onSearchClick,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    DiscoverTile(KidoryIcons.Library, "Ebooks", { onSearchClick() }, Modifier.weight(1f))
-                    DiscoverTile(KidoryIcons.Audio, "Audiobooks", { listenStory?.let { onListenClick(it.id) } }, Modifier.weight(1f))
-                    DiscoverTile(KidoryIcons.Layers, "Collections", { onOpenMapClick(featured?.id) }, Modifier.weight(1f))
-                    DiscoverTile(KidoryIcons.Bookmark, "My Library", { onTabSelect(TopTab.LIBRARY) }, Modifier.weight(1f))
+                Column(modifier = Modifier.staggeredEntrance(delayMs = 60)) {
+                    SectionHeader(
+                        title = "Discover Books",
+                        actionLabel = "See All ›",
+                        onAction = onSearchClick,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        DiscoverTile(KidoryIcons.Library, "Ebooks", { onSearchClick() }, Modifier.weight(1f))
+                        DiscoverTile(KidoryIcons.Audio, "Audiobooks", { listenStory?.let { onListenClick(it.id) } }, Modifier.weight(1f))
+                        DiscoverTile(KidoryIcons.Layers, "Collections", { onOpenMapClick(featured?.id) }, Modifier.weight(1f))
+                        DiscoverTile(KidoryIcons.Bookmark, "My Library", { onTabSelect(TopTab.LIBRARY) }, Modifier.weight(1f))
+                    }
                 }
             }
 
             // 3. Curated for You
             item {
-                SectionHeader(
-                    title = "Curated for You",
-                    actionLabel = "See All ›",
-                    onAction = onSearchClick,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(orderedStories, key = { "curated_${it.id}" }) { story ->
-                        CuratedCoverCard(
-                            story = story,
-                            lang = lang,
-                            onClick = { onStoryClick(story.id) },
-                            sharedTransitionScope = sharedTransitionScope,
-                            animatedVisibilityScope = animatedVisibilityScope,
-                        )
+                Column(modifier = Modifier.staggeredEntrance(delayMs = 130)) {
+                    SectionHeader(
+                        title = "Curated for You",
+                        actionLabel = "See All ›",
+                        onAction = onSearchClick,
+                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(orderedStories, key = { "curated_${it.id}" }) { story ->
+                            CuratedCoverCard(
+                                story = story,
+                                lang = lang,
+                                onClick = { onStoryClick(story.id) },
+                                sharedTransitionScope = sharedTransitionScope,
+                                animatedVisibilityScope = animatedVisibilityScope,
+                            )
+                        }
                     }
                 }
             }
@@ -308,75 +312,77 @@ fun HomeScreen(
                         "Chapter 1 of $totalChapters"
                     }
 
-                    Text(
-                        text = "Continue Reading",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = palette.textPrimary,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
-                    )
-                    Surface(
-                        onClick = { onBeginStory(continueStory.id, continueProgress?.currentChapterId) },
-                        shape = RoundedCornerShape(18.dp),
-                        color = palette.surfaceCard,
-                        shadowElevation = if (palette.isDark) 0.dp else 2.dp,
-                        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    Column(modifier = Modifier.staggeredEntrance(delayMs = 200)) {
+                        Text(
+                            text = "Continue Reading",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = palette.textPrimary,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
+                        )
+                        Surface(
+                            onClick = { onBeginStory(continueStory.id, continueProgress?.currentChapterId) },
+                            shape = RoundedCornerShape(18.dp),
+                            color = palette.surfaceCard,
+                            shadowElevation = if (palette.isDark) 0.dp else 2.dp,
+                            border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         ) {
-                            StoryCardArtwork(
-                                illustrationKey = continueStory.illustrationKey,
-                                modifier = Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = continueStory.title.resolve(lang),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = palette.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                StoryCardArtwork(
+                                    illustrationKey = continueStory.illustrationKey,
+                                    modifier = Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)),
                                 )
-                                Text(
-                                    text = chapterLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = palette.textSecondary,
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(5.dp)
-                                            .clip(CircleShape)
-                                            .background(palette.surfaceElevated),
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth(pct / 100f)
-                                                .fillMaxHeight()
-                                                .clip(CircleShape)
-                                                .background(burgundy),
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "$pct%",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        text = continueStory.title.resolve(lang),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = palette.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = chapterLabel,
+                                        style = MaterialTheme.typography.labelMedium,
                                         color = palette.textSecondary,
                                     )
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(5.dp)
+                                                .clip(CircleShape)
+                                                .background(palette.surfaceElevated),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .fillMaxWidth(pct / 100f)
+                                                    .fillMaxHeight()
+                                                    .clip(CircleShape)
+                                                    .background(burgundy),
+                                            )
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = "$pct%",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                            color = palette.textSecondary,
+                                        )
+                                    }
                                 }
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Surface(
-                                shape = CircleShape,
-                                color = burgundy,
-                                modifier = Modifier.size(40.dp),
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(KidoryIcons.Play, contentDescription = "Continue reading", tint = Color.White, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Surface(
+                                    shape = CircleShape,
+                                    color = burgundy,
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(KidoryIcons.Play, contentDescription = "Continue reading", tint = Color.White, modifier = Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
@@ -387,54 +393,56 @@ fun HomeScreen(
             // 5. Listen Now
             if (listenStory != null) {
                 item {
-                    Text(
-                        text = "Listen Now",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = palette.textPrimary,
-                        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp),
-                    )
-                    Surface(
-                        onClick = { onListenClick(listenStory.id) },
-                        shape = RoundedCornerShape(18.dp),
-                        color = palette.surfaceCard,
-                        shadowElevation = if (palette.isDark) 0.dp else 2.dp,
-                        border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                    Column(modifier = Modifier.staggeredEntrance(delayMs = 260)) {
+                        Text(
+                            text = "Listen Now",
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            color = palette.textPrimary,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp),
+                        )
+                        Surface(
+                            onClick = { onListenClick(listenStory.id) },
+                            shape = RoundedCornerShape(18.dp),
+                            color = palette.surfaceCard,
+                            shadowElevation = if (palette.isDark) 0.dp else 2.dp,
+                            border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
                         ) {
-                            StoryCardArtwork(
-                                illustrationKey = listenStory.illustrationKey,
-                                modifier = Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)),
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = listenStory.title.resolve(lang),
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = palette.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = "Audiobook • ${listenStory.readMinutes} min",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = palette.textSecondary,
-                                )
-                            }
-                            AudioWaveformStrip(
-                                color = burgundy,
-                                modifier = Modifier.width(68.dp).height(26.dp).padding(end = 8.dp),
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = burgundy,
-                                modifier = Modifier.size(40.dp),
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(KidoryIcons.Play, contentDescription = "Listen now", tint = Color.White, modifier = Modifier.size(18.dp))
+                                StoryCardArtwork(
+                                    illustrationKey = listenStory.illustrationKey,
+                                    modifier = Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)),
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = listenStory.title.resolve(lang),
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = palette.textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "Audiobook • ${listenStory.readMinutes} min",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = palette.textSecondary,
+                                    )
+                                }
+                                AnimatedWaveformBar(
+                                    color = burgundy,
+                                    modifier = Modifier.width(68.dp).height(26.dp).padding(end = 8.dp),
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = burgundy,
+                                    modifier = Modifier.size(40.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(KidoryIcons.Play, contentDescription = "Listen now", tint = Color.White, modifier = Modifier.size(18.dp))
+                                    }
                                 }
                             }
                         }
@@ -597,18 +605,35 @@ private fun FeaturedLongPillBar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interaction,
         shape = CircleShape,
-        color = pillColor,
-        shadowElevation = 4.dp,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, SolidColor(Color(0xFFF5B041).copy(alpha = 0.36f))),
+        shadowElevation = 6.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp),
+            .height(46.dp)
+            .tactilePress(interaction, pressedScale = 0.97f),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            pillColor,
+                            Color(
+                                red = (pillColor.red * 1.18f).coerceAtMost(1f),
+                                green = (pillColor.green * 1.08f).coerceAtMost(1f),
+                                blue = (pillColor.blue * 1.12f).coerceAtMost(1f),
+                            ),
+                            pillColor.copy(alpha = 0.96f),
+                        ),
+                    ),
+                )
                 .padding(start = 8.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -620,14 +645,14 @@ private fun FeaturedLongPillBar(
                 Surface(
                     shape = CircleShape,
                     color = Color.White.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.35f))),
+                    border = BorderStroke(1.dp, SolidColor(Color(0xFFF5B041).copy(alpha = 0.48f))),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(14.dp)) {
-                            AmbientGlowPulse(color = Color(0xFFF5B041), radiusDp = 9.dp)
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(16.dp)) {
+                            AmbientGlowPulse(color = Color(0xFFF5B041), radiusDp = 12.dp)
                             Icon(
                                 KidoryIcons.Sparkle,
                                 contentDescription = null,
@@ -719,6 +744,7 @@ private fun DiscoverTile(
         interactionSource = interaction,
         shape = RoundedCornerShape(16.dp),
         color = palette.surfaceElevated,
+        border = if (palette.isDark) BorderStroke(1.dp, SolidColor(palette.dividerSubtle)) else null,
         modifier = modifier
             .height(78.dp)
             .tactilePress(interaction),
@@ -803,26 +829,6 @@ private fun CuratedCoverCard(
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 10.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun AudioWaveformStrip(color: Color, modifier: Modifier = Modifier) {
-    val heights = floatArrayOf(0.28f, 0.52f, 0.34f, 0.78f, 0.96f, 0.48f, 0.85f, 0.60f, 0.38f, 0.72f, 0.40f, 0.25f)
-    Canvas(modifier = modifier) {
-        val barWidth = 3.2.dp.toPx()
-        val gap = (size.width - barWidth * heights.size) / (heights.size - 1).coerceAtLeast(1)
-        val centerY = size.height / 2f
-        heights.forEachIndexed { idx, frac ->
-            val bh = size.height * frac
-            val x = idx * (barWidth + gap)
-            drawRoundRect(
-                color = color.copy(alpha = if (idx in 3..7) 0.85f else 0.38f),
-                topLeft = Offset(x, centerY - bh / 2f),
-                size = Size(barWidth, bh),
-                cornerRadius = CornerRadius(barWidth, barWidth),
             )
         }
     }
