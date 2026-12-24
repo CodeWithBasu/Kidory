@@ -26,6 +26,7 @@ class NarrationEngine(
     private var queueLang: StoryLanguage = StoryLanguage.EN
     private var queueIndex = 0
     private var narrationVolume = 0.85f
+    private var speechRate = 0.92f
     private var pendingStart = false
 
     private val _isSpeaking = MutableStateFlow(false)
@@ -37,7 +38,7 @@ class NarrationEngine(
     override fun onInit(status: Int) {
         ready = status == TextToSpeech.SUCCESS
         if (!ready) return
-        tts?.setSpeechRate(0.92f)
+        tts?.setSpeechRate(speechRate)
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {
                 _isSpeaking.value = true
@@ -68,6 +69,14 @@ class NarrationEngine(
 
     fun setVolume(volume: Float) {
         narrationVolume = volume.coerceIn(0f, 1f)
+    }
+
+    fun setSpeed(speed: Float) {
+        speechRate = speed.coerceIn(0.75f, 1.50f)
+        tts?.setSpeechRate(speechRate)
+        if (_isSpeaking.value && ready) {
+            speakCurrentBeat()
+        }
     }
 
     fun start(beats: List<StoryBeat>, language: StoryLanguage, startBeatIndex: Int = 0) {
