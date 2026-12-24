@@ -553,7 +553,7 @@ fun AnimatedWaveformBar(
         val gap = (size.width - barWidth * count) / (count - 1).coerceAtLeast(1)
         val centerY = size.height / 2f
         for (idx in 0 until count) {
-            val wave = if (animScale == 0f) 1f else (0.58f + 0.42f * sin(phase + idx * 0.68f).toFloat())
+            val wave = if (animScale == 0f) 1f else (0.58f + 0.42f * sin(phase + idx * 0.68f))
             val frac = (baseHeights[idx] * wave).coerceIn(0.18f, 1f)
             val bh = size.height * frac
             val x = idx * (barWidth + gap)
