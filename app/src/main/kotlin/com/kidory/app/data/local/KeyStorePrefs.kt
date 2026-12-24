@@ -23,6 +23,7 @@ private data class StoredPrefs(
     val textAlign: String = TextAlignMode.START.name,
     val ambientVolume: Float = 0.55f,
     val narrationVolume: Float = 0.85f,
+    val narrationSpeed: Float = 0.92f,
     val ambientMuted: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val onboardingDone: Boolean = false,
@@ -51,6 +52,7 @@ class KeyStorePrefs(context: Context) {
                 brightness = s.brightness.coerceIn(0.25f, 1f),
                 ambientVolume = s.ambientVolume.coerceIn(0f, 1f),
                 narrationVolume = s.narrationVolume.coerceIn(0f, 1f),
+                narrationSpeed = s.narrationSpeed.coerceIn(0.75f, 1.50f),
                 preferredLanguages = s.preferredLanguages.ifEmpty { setOf(StoryLanguage.EN) },
             )
         }
@@ -64,6 +66,7 @@ class KeyStorePrefs(context: Context) {
                 textAlign = next.textAlign.name,
                 ambientVolume = next.ambientVolume,
                 narrationVolume = next.narrationVolume,
+                narrationSpeed = next.narrationSpeed,
                 ambientMuted = next.ambientMuted,
                 hapticsEnabled = next.hapticsEnabled,
                 onboardingDone = next.onboardingDone,
@@ -100,6 +103,7 @@ class KeyStorePrefs(context: Context) {
                 textAlign = TextAlignMode.entries.firstOrNull { it.name == dto.textAlign } ?: TextAlignMode.START,
                 ambientVolume = dto.ambientVolume.coerceIn(0f, 1f),
                 narrationVolume = dto.narrationVolume.coerceIn(0f, 1f),
+                narrationSpeed = dto.narrationSpeed.coerceIn(0.75f, 1.50f),
                 ambientMuted = dto.ambientMuted,
                 hapticsEnabled = dto.hapticsEnabled,
                 onboardingDone = dto.onboardingDone,
