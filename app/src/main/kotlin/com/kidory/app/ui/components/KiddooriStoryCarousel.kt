@@ -1,13 +1,10 @@
 package com.kidory.app.ui.components
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -133,6 +130,8 @@ fun KiddooriStoryCarousel(
             // Compute focus ratio (0 = fully collapsed side card, 1 = centered hero)
             val maxItemSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
             val shrink = (1f - (carouselItemDrawInfo.size / maxItemSize)).coerceIn(0f, 1f)
+            // Fade badges & text smoothly to zero before side cards narrow (prevents clipped letters like "F")
+            val overlayAlpha = (1f - shrink * 2.6f).coerceIn(0f, 1f)
             val sign = when {
                 index < carouselState.currentItem -> -1f
                 index > carouselState.currentItem -> 1f
@@ -144,7 +143,7 @@ fun KiddooriStoryCarousel(
                     Modifier.sharedBounds(
                         sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
                         animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spring(stiffness = 380f, dampingRatio = 0.86f) },
+                        boundsTransform = { _, _ -> spring(stiffness = 360f, dampingRatio = 0.84f) },
                     )
                 }
             } else {
@@ -155,20 +154,21 @@ fun KiddooriStoryCarousel(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        // CRED-style subtle 3D tilt on flanking cards
-                        rotationY = -sign * shrink * 8.5f
-                        cameraDistance = 14f * density
+                        // CRED-style unmistakable 3D perspective tilt & depth on flanking cards
+                        rotationY = -sign * shrink * 16f
+                        scaleY = 1f - shrink * 0.06f
+                        cameraDistance = 10f * density
                     }
                     .then(sharedCoverMod)
                     .maskClip(heroShape)
                     .maskBorder(
                         border = BorderStroke(
-                            width = if (isActive) 1.5.dp else 1.dp,
-                            color = if (isActive) accentColor else Color.White.copy(alpha = 0.14f),
+                            width = if (isActive) 1.8.dp else 1.2.dp,
+                            color = if (isActive) accentColor.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.22f),
                         ),
                         shape = heroShape,
                     )
-                    .tactilePress(interaction, pressedScale = 0.97f)
+                    .tactilePress(interaction, pressedScale = 0.96f)
                     .clickable(interactionSource = interaction, indication = null) {
                         if (isCentered) {
                             onOpenStory(story, latestFeatured)
@@ -183,7 +183,7 @@ fun KiddooriStoryCarousel(
                         .background(
                             Brush.linearGradient(
                                 colors = listOf(
-                                    cardTint.copy(alpha = 0.72f),
+                                    cardTint.copy(alpha = 0.78f),
                                     Color(0xFF15131E),
                                     Color(0xFF0B0A10),
                                 ),
@@ -191,7 +191,7 @@ fun KiddooriStoryCarousel(
                         ),
                 )
 
-                // Air India-style inner-image horizontal parallax inside masked card frame
+                // Air India-style cinematic inner-image horizontal parallax inside masked frame
                 if (story.coverRes != null) {
                     Image(
                         painter = painterResource(story.coverRes),
@@ -200,10 +200,10 @@ fun KiddooriStoryCarousel(
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                val zoom = 1.12f - (1f - shrink) * 0.08f
+                                val zoom = 1.24f - (1f - shrink) * 0.14f
                                 scaleX = zoom
                                 scaleY = zoom
-                                translationX = sign * shrink * 42f
+                                translationX = sign * shrink * 115f
                             },
                     )
                 }
@@ -216,34 +216,48 @@ fun KiddooriStoryCarousel(
                                 colors = listOf(
                                     Color.Transparent,
                                     Color.Transparent,
-                                    Color.Black.copy(alpha = 0.82f),
+                                    cardTint.copy(alpha = 0.18f),
+                                    Color.Black.copy(alpha = 0.86f),
                                 ),
                             ),
                         ),
                 )
 
-                // Top-left World / Reading pill badge
+                // Top-left World / Reading pill badge (fades out cleanly on peeking strips)
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(14.dp)
+                        .graphicsLayer { alpha = overlayAlpha }
                         .clip(CircleShape)
-                        .background(Color(0xAA0B0A10))
+                        .background(Color(0xB80B0A10))
                         .border(
                             width = 1.dp,
-                            color = if (isActive) accentColor.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.18f),
+                            color = if (isActive) accentColor.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.22f),
                             shape = CircleShape,
                         )
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Icon(
-                        imageVector = if (isActive) KidoryIcons.Play else KidoryIcons.Library,
-                        contentDescription = null,
-                        tint = if (isActive) accentColor else Color.White,
-                        modifier = Modifier.size(13.dp),
-                    )
+                    if (isActive) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(13.dp)) {
+                            AmbientGlowPulse(color = accentColor, radiusDp = 8.dp)
+                            Icon(
+                                imageVector = KidoryIcons.Play,
+                                contentDescription = null,
+                                tint = accentColor,
+                                modifier = Modifier.size(12.dp),
+                            )
+                        }
+                    } else {
+                        Icon(
+                            imageVector = KidoryIcons.Library,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp),
+                        )
+                    }
                     Text(
                         text = if (isActive) "READING" else story.worldBadge.uppercase(),
                         color = Color.White,
@@ -258,10 +272,11 @@ fun KiddooriStoryCarousel(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(14.dp)
+                            .graphicsLayer { alpha = overlayAlpha }
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(Color(0x990C0C10))
-                            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                            .background(Color(0xB80C0C10))
+                            .border(1.dp, Color.White.copy(alpha = 0.26f), CircleShape)
                             .clickable(onClick = onToggleMute),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -277,6 +292,7 @@ fun KiddooriStoryCarousel(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(14.dp)
+                            .graphicsLayer { alpha = overlayAlpha }
                             .size(32.dp)
                             .clip(CircleShape)
                             .background(Color(0x990C0C10)),
@@ -291,34 +307,34 @@ fun KiddooriStoryCarousel(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = isCentered,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                        .padding(horizontal = 18.dp, vertical = 18.dp)
+                        .graphicsLayer {
+                            alpha = overlayAlpha
+                            translationY = shrink * 24f
+                        },
                 ) {
-                    Column {
-                        Text(
-                            text = story.title,
-                            color = Color.White,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            text = story.subtitle,
-                            color = Color.White.copy(alpha = 0.82f),
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = story.title,
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        lineHeight = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = story.subtitle,
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
