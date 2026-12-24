@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +57,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -71,7 +74,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Physical spring bounce modifier (1.0 -> 0.96 -> 1.0) on touch press. */
 fun Modifier.tactilePress(
@@ -467,8 +473,96 @@ fun AmbientGlowPulse(
     )
 
     Canvas(modifier = modifier.size(radiusDp * 2)) {
-        val r = (size.minDimension / 2f) * (0.45f + progress * 0.55f)
-        val alpha = (1f - progress) * 0.36f
+        val r = (size.minDimension / 2f) * (0.42f + progress * 0.58f)
+        val alpha = (1f - progress) * 0.54f
         drawCircle(color = color.copy(alpha = alpha), radius = r)
+    }
+}
+
+/**
+ * Subtle staggered spring entrance modifier for Home sections on launch.
+ * GPU-only (translationY + alpha); respects Android Animator Duration Scale.
+ */
+fun Modifier.staggeredEntrance(delayMs: Int = 0): Modifier = composed {
+    val context = LocalContext.current
+    val animScale = remember {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+    }
+    var visible by remember { mutableStateOf(animScale == 0f) }
+    LaunchedEffect(Unit) {
+        if (animScale != 0f) {
+            if (delayMs > 0) delay(delayMs.toLong())
+            visible = true
+        }
+    }
+    val offsetY by animateFloatAsState(
+        targetValue = if (visible) 0f else 42f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 300f),
+        label = "entranceY",
+    )
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(durationMillis = 320),
+        label = "entranceAlpha",
+    )
+    this.graphicsLayer {
+        translationY = offsetY
+        this.alpha = alpha
+    }
+}
+
+/**
+ * Live breathing equalizer waveform strip (GPU-only Canvas) for Listen Now cards.
+ * Auto-renders calm static bars when Android Reduced Motion is enabled.
+ */
+@Composable
+fun AnimatedWaveformBar(
+    color: Color,
+    modifier: Modifier = Modifier,
+    barCount: Int = 12,
+) {
+    val context = LocalContext.current
+    val animScale = remember {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+    }
+    val baseHeights = remember {
+        floatArrayOf(0.28f, 0.52f, 0.34f, 0.78f, 0.96f, 0.48f, 0.85f, 0.60f, 0.38f, 0.72f, 0.40f, 0.25f)
+    }
+    val phase = if (animScale == 0f) {
+        0f
+    } else {
+        val transition = rememberInfiniteTransition(label = "waveLoop")
+        val p by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2.0 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1_800, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "wavePhase",
+        )
+        p
+    }
+    Canvas(modifier = modifier) {
+        val count = barCount.coerceAtMost(baseHeights.size)
+        val barWidth = 3.2.dp.toPx()
+        val gap = (size.width - barWidth * count) / (count - 1).coerceAtLeast(1)
+        val centerY = size.height / 2f
+        for (idx in 0 until count) {
+            val wave = if (animScale == 0f) 1f else (0.58f + 0.42f * sin(phase + idx * 0.68f).toFloat())
+            val frac = (baseHeights[idx] * wave).coerceIn(0.18f, 1f)
+            val bh = size.height * frac
+            val x = idx * (barWidth + gap)
+            drawRoundRect(
+                color = color.copy(alpha = if (idx in 3..7) 0.92f else 0.44f),
+                topLeft = Offset(x, centerY - bh / 2f),
+                size = Size(barWidth, bh),
+                cornerRadius = CornerRadius(barWidth, barWidth),
+            )
+        }
     }
 }
