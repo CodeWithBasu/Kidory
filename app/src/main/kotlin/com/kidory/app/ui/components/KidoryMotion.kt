@@ -224,10 +224,11 @@ fun RulerSpeedSlider(
 ) {
     val totalSteps = ((maxSpeed - minSpeed) / step).roundToInt()
     var widthPx by remember { mutableFloatStateOf(1f) }
-    var lastStepIdx by remember { mutableStateOf(((value - minSpeed) / step).roundToInt()) }
-    val normalized = ((value - minSpeed) / (maxSpeed - minSpeed)).coerceIn(0f, 1f)
+    val selectedIdx = ((value - minSpeed) / step).roundToInt().coerceIn(0, totalSteps)
+    var lastStepIdx by remember { mutableStateOf(selectedIdx) }
+    val snappedNormalized = (selectedIdx.toFloat() / totalSteps).coerceIn(0f, 1f)
     val animatedPos by animateFloatAsState(
-        targetValue = normalized,
+        targetValue = snappedNormalized,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = 0.85f),
         label = "rulerNeedle",
     )
@@ -242,6 +243,9 @@ fun RulerSpeedSlider(
         val snapped = (minSpeed + idx * step).coerceIn(minSpeed, maxSpeed)
         onValueChange(snapped)
     }
+
+    val displaySpeed = (minSpeed + selectedIdx * step).coerceIn(minSpeed, maxSpeed)
+    val speedLabel = "%.2f".format(displaySpeed).trimEnd('0').trimEnd('.') + "×"
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -259,7 +263,7 @@ fun RulerSpeedSlider(
                 color = accentColor.copy(alpha = 0.18f),
             ) {
                 Text(
-                    text = "%.2f×".format(value).replace(".00", ""),
+                    text = speedLabel,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                     color = accentColor,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -296,7 +300,7 @@ fun RulerSpeedSlider(
                 for (i in 0..totalSteps) {
                     val tx = (i.toFloat() / totalSteps) * w
                     val isMajor = i % 5 == 0
-                    val isSelected = i == lastStepIdx
+                    val isSelected = i == selectedIdx
                     val halfTick = when {
                         isSelected -> 16.dp.toPx()
                         isMajor -> 11.dp.toPx()
