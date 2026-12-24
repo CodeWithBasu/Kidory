@@ -30,8 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +52,8 @@ import com.kidory.app.domain.model.Story
 import com.kidory.app.domain.model.StoryLanguage
 import com.kidory.app.ui.components.KidoryBottomBar
 import com.kidory.app.ui.components.KidoryIcons
+import com.kidory.app.ui.components.MorphingMixerSlider
+import com.kidory.app.ui.components.RulerSpeedSlider
 import com.kidory.app.ui.components.StoryCardArtwork
 import com.kidory.app.ui.components.TopTab
 import com.kidory.app.ui.theme.KidoryThemeTokens
@@ -67,6 +67,7 @@ fun AudioTheaterScreen(
     isNarrationPlaying: Boolean,
     ambientVolume: Float,
     narrationVolume: Float,
+    narrationSpeed: Float,
     sleepOption: SleepTimerOption,
     sleepSecondsRemaining: Int?,
     onMoodSelect: (AmbientMood) -> Unit,
@@ -74,6 +75,8 @@ fun AudioTheaterScreen(
     onSkipBeat: (Int) -> Unit,
     onAmbientVolumeChange: (Float) -> Unit,
     onNarrationVolumeChange: (Float) -> Unit,
+    onNarrationSpeedChange: (Float) -> Unit,
+    onRulerTick: () -> Unit,
     onSleepOptionSelect: (SleepTimerOption) -> Unit,
     onBedtimeDimToggle: (Boolean) -> Unit,
     onTabSelect: (TopTab) -> Unit,
@@ -182,9 +185,31 @@ fun AudioTheaterScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    MixerSlider("Narration Voice", narrationVolume, palette.accentPrimary, onNarrationVolumeChange)
-                    Spacer(Modifier.height(8.dp))
-                    MixerSlider("Ambient World", ambientVolume, palette.successMint, onAmbientVolumeChange)
+                    MorphingMixerSlider(
+                        label = "Narration Voice",
+                        value = narrationVolume,
+                        onValueChange = onNarrationVolumeChange,
+                        activeColor = palette.accentPrimary,
+                        trackColor = palette.dividerSubtle,
+                        textColor = palette.textPrimary,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    MorphingMixerSlider(
+                        label = "Ambient World",
+                        value = ambientVolume,
+                        onValueChange = onAmbientVolumeChange,
+                        activeColor = palette.successMint,
+                        trackColor = palette.dividerSubtle,
+                        textColor = palette.textPrimary,
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    RulerSpeedSlider(
+                        value = narrationSpeed,
+                        onValueChange = onNarrationSpeedChange,
+                        onStepTick = onRulerTick,
+                        accentColor = palette.accentPrimary,
+                        inkColor = palette.textPrimary,
+                    )
                 }
             }
 
@@ -265,21 +290,5 @@ fun AudioTheaterScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun MixerSlider(label: String, value: Float, color: Color, onValueChange: (Float) -> Unit) {
-    val palette = KidoryThemeTokens.palette
-    Column {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = palette.textPrimary)
-            Text("${(value * 100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = color)
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color, inactiveTrackColor = palette.dividerSubtle),
-        )
     }
 }
