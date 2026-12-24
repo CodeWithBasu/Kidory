@@ -165,7 +165,7 @@ fun AudioTheaterScreen(
                         Icon(
                             if (isNarrationPlaying) KidoryIcons.Pause else KidoryIcons.Play,
                             contentDescription = "Play or pause narration",
-                            tint = Color(0xFF14110D),
+                            tint = palette.onAccent,
                             modifier = Modifier.size(30.dp),
                         )
                     }
@@ -228,7 +228,7 @@ fun AudioTheaterScreen(
                         Text(
                             mood.displayName,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) Color(0xFF14110D) else palette.textPrimary,
+                            color = if (selected) palette.onAccent else palette.textPrimary,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                         )
                     }
@@ -257,7 +257,7 @@ fun AudioTheaterScreen(
                         Text(
                             opt.label,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (selected) Color(0xFF14110D) else palette.textSecondary,
+                            color = if (selected) palette.onAccent else palette.textSecondary,
                             modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
                         )
                     }
