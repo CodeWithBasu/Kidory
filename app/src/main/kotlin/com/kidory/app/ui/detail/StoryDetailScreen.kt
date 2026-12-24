@@ -189,7 +189,7 @@ fun StoryDetailScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState),
         ) {
-            Spacer(Modifier.height(272.dp))
+            Spacer(Modifier.height(228.dp))
 
             // Feathered shadow-blend transition zone (zero seam line!)
             Box(
@@ -428,7 +428,7 @@ fun StoryDetailScreen(
                 .background(
                     Brush.verticalGradient(
                         0.0f to Color.Transparent,
-                        0.38f to deeperBottom.copy(alpha = 0.90f),
+                        0.24f to deeperBottom.copy(alpha = 0.94f),
                         1.0f to deeperBottom,
                     ),
                 )
@@ -445,7 +445,7 @@ fun StoryDetailScreen(
                     onClick = { onReadClick(state.progress?.currentChapterId) },
                     interactionSource = readInteraction,
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.16f),
+                    color = lerp(deeperBottom, Color.White, 0.17f),
                     border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.14f))),
                     modifier = Modifier.weight(1f).height(54.dp).tactilePress(readInteraction),
                 ) {
