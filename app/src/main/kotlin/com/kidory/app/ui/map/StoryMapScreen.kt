@@ -120,7 +120,7 @@ fun StoryMapScreen(
                     Text(
                         item.title.resolve(activeLanguage),
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (active) Color(0xFF14110D) else palette.textSecondary,
+                        color = if (active) palette.onAccent else palette.textSecondary,
                         maxLines = 1,
                         modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
                     )
@@ -210,9 +210,9 @@ fun StoryMapScreen(
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     when {
-                                        chapter.endingKind != null -> Icon(KidoryIcons.Sparkle, null, tint = if (visited) Color(0xFF14110D) else palette.textSecondary, modifier = Modifier.size(18.dp))
+                                        chapter.endingKind != null -> Icon(KidoryIcons.Sparkle, null, tint = if (visited) palette.onAccent else palette.textSecondary, modifier = Modifier.size(18.dp))
                                         chapter.isSecret && !visited -> Icon(KidoryIcons.Lock, null, tint = palette.accentPrimary, modifier = Modifier.size(16.dp))
-                                        visited -> Icon(KidoryIcons.Check, null, tint = Color(0xFF14110D), modifier = Modifier.size(18.dp))
+                                        visited -> Icon(KidoryIcons.Check, null, tint = palette.onAccent, modifier = Modifier.size(18.dp))
                                         else -> Text("${node.depth + 1}", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
                                     }
                                 }
@@ -267,7 +267,7 @@ fun StoryMapScreen(
                         onClick = { onJumpToChapter(story.id, chapter.id) },
                         enabled = !hiddenSecret,
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary, contentColor = Color(0xFF14110D)),
+                        colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary, contentColor = palette.onAccent),
                     ) {
                         Text(if (visited) "Revisit" else "Read")
                     }
