@@ -171,7 +171,7 @@ fun OnboardingScreen(
                         Text(
                             text = lang.nativeLabel,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) Color(0xFF14110D) else palette.textPrimary,
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else palette.textPrimary,
                         )
                     }
                 }
@@ -188,7 +188,7 @@ fun OnboardingScreen(
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = palette.accentPrimary,
-                contentColor = Color(0xFF14110D),
+                contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
             modifier = Modifier.fillMaxWidth().height(54.dp),
         ) {
