@@ -3,6 +3,7 @@ package com.kidory.app.ui.explore
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,11 +39,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.kidory.app.domain.model.AgeWorld
 import com.kidory.app.domain.model.Story
 import com.kidory.app.domain.model.StoryLanguage
@@ -48,8 +57,10 @@ import com.kidory.app.ui.components.KidoryBottomBar
 import com.kidory.app.ui.components.KidoryIcons
 import com.kidory.app.ui.components.StoryCardArtwork
 import com.kidory.app.ui.components.TopTab
+import com.kidory.app.ui.components.tactilePress
 import com.kidory.app.ui.theme.KidoryThemeTokens
 import com.kidory.app.ui.theme.accentColors
+import kotlin.math.absoluteValue
 
 @Composable
 fun ExploreScreen(
@@ -128,6 +139,16 @@ fun ExploreScreen(
                 contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                // CRED-style 3D perspective Featured Deck on Discover tab
+                if (query.isBlank() && filtered.size >= 2) {
+                    item(key = "cred_3d_deck") {
+                        Cred3DFeaturedDeck(
+                            stories = filtered,
+                            activeLanguage = activeLanguage,
+                            onStoryClick = onStoryClick,
+                        )
+                    }
+                }
                 items(filtered, key = { it.id }) { story ->
                     val (accent, _) = story.world.accentColors()
                     val unlocked = progressByStory[story.id]?.unlockedEndingIds?.size ?: 0
@@ -195,5 +216,121 @@ private fun WorldFilterPill(label: String, selected: Boolean, onClick: () -> Uni
             color = if (selected) palette.onAccent else palette.textSecondary,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
         )
+    }
+}
+
+/**
+ * Inspired by CRED Deal Cards 3D Carousel (21ar/open-ui: Shots 1423).
+ * High-perspective 3D tilted deck with inner parallax glide & depth elevation.
+ */
+@Composable
+private fun Cred3DFeaturedDeck(
+    stories: List<Story>,
+    activeLanguage: StoryLanguage,
+    onStoryClick: (String) -> Unit,
+) {
+    val palette = KidoryThemeTokens.palette
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { stories.size })
+    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+        Text(
+            text = "3D Spotlight Deck",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = palette.textSecondary,
+            modifier = Modifier.padding(bottom = 10.dp),
+        )
+        HorizontalPager(
+            state = pagerState,
+            contentPadding = PaddingValues(horizontal = 28.dp),
+            pageSpacing = 12.dp,
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxWidth().height(196.dp),
+        ) { page ->
+            val story = stories[page]
+            val (accent, secondary) = story.world.accentColors()
+            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+            val absOffset = pageOffset.absoluteValue.coerceIn(0f, 1f)
+            val interaction = remember { MutableInteractionSource() }
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = palette.surfaceCard,
+                shadowElevation = lerp(16.dp, 2.dp, absOffset),
+                border = BorderStroke(
+                    width = 1.4.dp,
+                    brush = SolidColor(accent.copy(alpha = lerp(0.75f, 0.20f, absOffset))),
+                ),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val s = lerp(1f, 0.84f, absOffset)
+                        scaleX = s
+                        scaleY = lerp(1f, 0.80f, absOffset)
+                        rotationY = (pageOffset * 24f).coerceIn(-28f, 28f)
+                        alpha = lerp(1f, 0.68f, absOffset)
+                        cameraDistance = 10f * density
+                    }
+                    .tactilePress(interaction, pressedScale = 0.96f)
+                    .clickable(interactionSource = interaction, indication = null) { onStoryClick(story.id) },
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    StoryCardArtwork(
+                        illustrationKey = story.illustrationKey,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = 1.24f
+                                scaleY = 1.24f
+                                translationX = pageOffset * 95f
+                            },
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    0f to Color.Black.copy(alpha = 0.80f),
+                                    0.65f to secondary.copy(alpha = 0.24f),
+                                    1f to Color.Transparent,
+                                ),
+                            ),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(18.dp)
+                            .graphicsLayer {
+                                alpha = (1f - absOffset * 1.6f).coerceIn(0f, 1f)
+                                translationX = -pageOffset * 24f
+                            },
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = accent.copy(alpha = 0.24f),
+                            border = BorderStroke(1.dp, SolidColor(accent.copy(alpha = 0.65f))),
+                        ) {
+                            Text(
+                                text = story.world.label.uppercase(),
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = story.title.resolve(activeLanguage),
+                            color = Color.White,
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${story.readMinutes} min • ${story.totalEndings} Endings",
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
