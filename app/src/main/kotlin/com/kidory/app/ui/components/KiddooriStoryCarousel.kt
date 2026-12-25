@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
@@ -68,13 +69,11 @@ data class StoryCarouselItem(
 )
 
 /**
- * True 120Hz CRED 3D Perspective + Air India Parallax Hero Carousel:
- * - Continuous `pageOffset` driving genuine Y-axis 3D card tilt (±22°), depth scale (0.85 → 1.0),
- *   and elevated drop shadows on peeking side cards
- * - Inner cover illustration glides horizontally at independent parallax speed inside each card
- * - Zero clipped letters or badges on side strips (smooth alpha tied to scroll offset)
- * - Canopi SharedTransitionLayout hero morph into StoryDetailScreen
- * - Dot-free bottom edge + gentle 5-second touch-aware auto-advance
+ * Compact Air India Maharaja Club–sized 3D Hero Carousel:
+ * - Compact square-ish card (~236.dp tall, 58.dp side padding) with clean peeking side strips
+ * - Uncluttered artwork card + bold centered title & muted subtitle BELOW the card
+ * - Continuous CRED 3D Y-axis tilt (±18°) + Air India horizontal inner-image parallax
+ * - Canopi SharedTransitionLayout hero morph + zero clipped badges + 5s auto-advance
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -83,6 +82,8 @@ fun KiddooriStoryCarousel(
     activeStoryId: String? = null,
     isAmbientMuted: Boolean = false,
     accentColor: Color = Color(0xFFF5B041),
+    titleColor: Color = Color(0xFF1A1012),
+    subtitleColor: Color = Color(0xFF675A57),
     onOpenStory: (StoryCarouselItem, List<StoryCarouselItem>) -> Unit,
     onToggleMute: (() -> Unit)? = null,
     autoAdvanceMs: Long = 5000L,
@@ -96,7 +97,7 @@ fun KiddooriStoryCarousel(
     val latestFeatured by rememberUpdatedState(featured)
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { latestFeatured.size })
     val scope = rememberCoroutineScope()
-    val heroShape = remember { RoundedCornerShape(28.dp) }
+    val heroShape = remember { RoundedCornerShape(22.dp) }
 
     LaunchedEffect(pagerState, featured.size, autoAdvanceMs) {
         if (autoAdvanceMs <= 0L) return@LaunchedEffect
@@ -110,242 +111,226 @@ fun KiddooriStoryCarousel(
         }
     }
 
-    HorizontalPager(
-        state = pagerState,
-        contentPadding = PaddingValues(horizontal = 44.dp),
-        pageSpacing = 8.dp,
-        flingBehavior = PagerDefaults.flingBehavior(state = pagerState),
-        beyondViewportPageCount = 1,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(366.dp),
-    ) { page ->
-        val story = latestFeatured.getOrNull(page) ?: return@HorizontalPager
-        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
-        val absOffset = pageOffset.absoluteValue.coerceIn(0f, 1f)
-        val isCentered = pagerState.currentPage == page
-        val isActive = activeStoryId == story.id
-        val cardTint = remember(story.tintHex) { Color(story.tintHex) }
-        val interaction = remember { MutableInteractionSource() }
-
-        // Smooth continuous badge/text fade so flanking 3D cards never clip letters
-        val overlayAlpha = (1f - absOffset * 1.95f).coerceIn(0f, 1f)
-        val cardElevation = lerp(20.dp, 4.dp, absOffset)
-
-        val sharedCoverMod = if (
-            shareKeyActive && isCentered &&
-            sharedTransitionScope != null && animatedVisibilityScope != null
-        ) {
-            with(sharedTransitionScope) {
-                Modifier.sharedBounds(
-                    sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
-                    animatedVisibilityScope = animatedVisibilityScope,
-                    boundsTransform = { _, _ -> spring(stiffness = 340f, dampingRatio = 0.84f) },
-                )
-            }
-        } else {
-            Modifier
-        }
-
-        Surface(
-            shape = heroShape,
-            color = Color(0xFF12101A),
-            shadowElevation = cardElevation,
-            border = BorderStroke(
-                width = if (isActive) 2.dp else 1.2.dp,
-                brush = SolidColor(
-                    if (isActive) accentColor.copy(alpha = 0.94f)
-                    else Color.White.copy(alpha = lerp(0.28f, 0.12f, absOffset)),
-                ),
-            ),
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalPager(
+            state = pagerState,
+            contentPadding = PaddingValues(horizontal = 58.dp),
+            pageSpacing = 10.dp,
+            flingBehavior = PagerDefaults.flingBehavior(state = pagerState),
+            beyondViewportPageCount = 1,
             modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    // CRED-style unmistakable 3D perspective carousel tilt + depth scaling
-                    val s = lerp(1f, 0.85f, absOffset)
-                    scaleX = s
-                    scaleY = lerp(1f, 0.81f, absOffset)
-                    rotationY = (pageOffset * 20f).coerceIn(-26f, 26f)
-                    translationX = pageOffset * 32.dp.toPx()
-                    translationY = absOffset * 14.dp.toPx()
-                    alpha = lerp(1f, 0.78f, absOffset)
-                    cameraDistance = 11f * density
-                }
-                .then(sharedCoverMod)
-                .tactilePress(interaction, pressedScale = 0.96f)
-                .clickable(interactionSource = interaction, indication = null) {
-                    if (isCentered) {
-                        onOpenStory(story, latestFeatured)
-                    } else {
-                        scope.launch { pagerState.animateScrollToPage(page) }
-                    }
-                },
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                // Tinted backdrop fallback
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.linearGradient(
-                                colors = listOf(
-                                    cardTint.copy(alpha = 0.78f),
-                                    Color(0xFF15131E),
-                                    Color(0xFF0B0A10),
-                                ),
-                            ),
-                        ),
-                )
+                .fillMaxWidth()
+                .height(238.dp),
+        ) { page ->
+            val story = latestFeatured.getOrNull(page) ?: return@HorizontalPager
+            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+            val absOffset = pageOffset.absoluteValue.coerceIn(0f, 1f)
+            val isCentered = pagerState.currentPage == page
+            val isActive = activeStoryId == story.id
+            val cardTint = remember(story.tintHex) { Color(story.tintHex) }
+            val interaction = remember { MutableInteractionSource() }
 
-                // Air India-style continuous horizontal parallax glide inside the 3D card frame
-                if (story.coverRes != null) {
-                    Image(
-                        painter = painterResource(story.coverRes),
-                        contentDescription = story.title,
-                        contentScale = ContentScale.Crop,
+            val overlayAlpha = (1f - absOffset * 2.0f).coerceIn(0f, 1f)
+            val cardElevation = lerp(14.dp, 3.dp, absOffset)
+
+            val sharedCoverMod = if (
+                shareKeyActive && isCentered &&
+                sharedTransitionScope != null && animatedVisibilityScope != null
+            ) {
+                with(sharedTransitionScope) {
+                    Modifier.sharedBounds(
+                        sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
+                        animatedVisibilityScope = animatedVisibilityScope,
+                        boundsTransform = { _, _ -> spring(stiffness = 340f, dampingRatio = 0.84f) },
+                    )
+                }
+            } else {
+                Modifier
+            }
+
+            Surface(
+                shape = heroShape,
+                color = Color(0xFF12101A),
+                shadowElevation = cardElevation,
+                border = BorderStroke(
+                    width = if (isActive) 1.8.dp else 1.dp,
+                    brush = SolidColor(
+                        if (isActive) accentColor.copy(alpha = 0.92f)
+                        else Color.White.copy(alpha = lerp(0.24f, 0.10f, absOffset)),
+                    ),
+                ),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val s = lerp(1f, 0.86f, absOffset)
+                        scaleX = s
+                        scaleY = lerp(1f, 0.84f, absOffset)
+                        rotationY = (pageOffset * 18f).coerceIn(-24f, 24f)
+                        translationX = pageOffset * 28.dp.toPx()
+                        translationY = absOffset * 8.dp.toPx()
+                        alpha = lerp(1f, 0.72f, absOffset)
+                        cameraDistance = 12f * density
+                    }
+                    .then(sharedCoverMod)
+                    .tactilePress(interaction, pressedScale = 0.96f)
+                    .clickable(interactionSource = interaction, indication = null) {
+                        if (isCentered) {
+                            onOpenStory(story, latestFeatured)
+                        } else {
+                            scope.launch { pagerState.animateScrollToPage(page) }
+                        }
+                    },
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .graphicsLayer {
-                                val zoom = 1.22f + absOffset * 0.08f
-                                scaleX = zoom
-                                scaleY = zoom
-                                translationX = pageOffset * 145f
-                            },
-                    )
-                }
-
-                // Tinted cinematic bottom scrim for crisp typography
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    cardTint.copy(alpha = 0.22f),
-                                    Color.Black.copy(alpha = 0.88f),
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        cardTint.copy(alpha = 0.76f),
+                                        Color(0xFF15131E),
+                                        Color(0xFF0B0A10),
+                                    ),
                                 ),
                             ),
-                        ),
-                )
+                    )
 
-                // Top-left World / Reading pill badge
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp)
-                        .graphicsLayer { alpha = overlayAlpha }
-                        .clip(CircleShape)
-                        .background(Color(0xBF0B0A10))
-                        .border(
-                            width = 1.dp,
-                            color = if (isActive) accentColor.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.24f),
-                            shape = CircleShape,
+                    // Air India continuous horizontal parallax glide inside the clean compact frame
+                    if (story.coverRes != null) {
+                        Image(
+                            painter = painterResource(story.coverRes),
+                            contentDescription = story.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val zoom = 1.20f + absOffset * 0.08f
+                                    scaleX = zoom
+                                    scaleY = zoom
+                                    translationX = pageOffset * 110f
+                                },
                         )
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    if (isActive) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(13.dp)) {
-                            AmbientGlowPulse(color = accentColor, radiusDp = 9.dp)
+                    }
+
+                    // Minimal top-left World / Reading pill (zero text clutter at bottom)
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                            .graphicsLayer { alpha = overlayAlpha }
+                            .clip(CircleShape)
+                            .background(Color(0xB80B0A10))
+                            .border(
+                                width = 1.dp,
+                                color = if (isActive) accentColor.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.22f),
+                                shape = CircleShape,
+                            )
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (isActive) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(11.dp)) {
+                                AmbientGlowPulse(color = accentColor, radiusDp = 8.dp)
+                                Icon(
+                                    imageVector = KidoryIcons.Play,
+                                    contentDescription = null,
+                                    tint = accentColor,
+                                    modifier = Modifier.size(10.dp),
+                                )
+                            }
+                        } else {
                             Icon(
-                                imageVector = KidoryIcons.Play,
+                                imageVector = KidoryIcons.Library,
                                 contentDescription = null,
-                                tint = accentColor,
-                                modifier = Modifier.size(12.dp),
+                                tint = Color.White,
+                                modifier = Modifier.size(11.dp),
                             )
                         }
-                    } else {
-                        Icon(
-                            imageVector = KidoryIcons.Library,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(13.dp),
+                        Text(
+                            text = if (isActive) "READING" else story.worldBadge.uppercase(),
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.7.sp,
                         )
                     }
-                    Text(
-                        text = if (isActive) "READING" else story.worldBadge.uppercase(),
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp,
-                    )
-                }
 
-                // Top-right Audio mute / badge
-                if (isCentered && onToggleMute != null) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(14.dp)
-                            .graphicsLayer { alpha = overlayAlpha }
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xBF0C0C10))
-                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
-                            .clickable(onClick = onToggleMute),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (isAmbientMuted) KidoryIcons.VolumeOff else KidoryIcons.VolumeOn,
-                            contentDescription = if (isAmbientMuted) "Unmute ambient audio" else "Mute ambient audio",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                } else if (story.hasAudio) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(14.dp)
-                            .graphicsLayer { alpha = overlayAlpha }
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(Color(0x990C0C10)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = KidoryIcons.Audio,
-                            contentDescription = "Audio narration available",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp),
-                        )
+                    if (isCentered && onToggleMute != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                                .graphicsLayer { alpha = overlayAlpha }
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xB80C0C10))
+                                .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                                .clickable(onClick = onToggleMute),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (isAmbientMuted) KidoryIcons.VolumeOff else KidoryIcons.VolumeOn,
+                                contentDescription = if (isAmbientMuted) "Unmute ambient audio" else "Mute ambient audio",
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                    } else if (story.hasAudio) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(10.dp)
+                                .graphicsLayer { alpha = overlayAlpha }
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x990C0C10)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = KidoryIcons.Audio,
+                                contentDescription = "Audio narration available",
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
                     }
                 }
+            }
+        }
 
-                // Bottom-left Title & Metadata (glides smoothly opposite parallax)
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 18.dp)
-                        .graphicsLayer {
-                            alpha = overlayAlpha
-                            translationX = -pageOffset * 38f
-                            translationY = absOffset * 20f
-                        },
-                ) {
-                    Text(
-                        text = story.title,
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        lineHeight = 23.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = story.subtitle,
-                        color = Color.White.copy(alpha = 0.86f),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        // Clean centered caption BELOW the card matching Air India Maharaja Club reference
+        val currentStory = latestFeatured.getOrNull(pagerState.currentPage.coerceIn(0, latestFeatured.lastIndex))
+        if (currentStory != null) {
+            Spacer(Modifier.height(12.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 36.dp)
+                    .clickable { onOpenStory(currentStory, latestFeatured) },
+            ) {
+                Text(
+                    text = currentStory.title.uppercase(),
+                    color = titleColor,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.6.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = currentStory.subtitle,
+                    color = subtitleColor,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Normal,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
