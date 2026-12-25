@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -46,6 +48,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -80,6 +83,7 @@ import com.kidory.app.ui.theme.KidoryThemeTokens
 fun HomeScreen(
     state: HomeUiState,
     onStoryClick: (String) -> Unit,
+    onCuratedStoryClick: (String) -> Unit = onStoryClick,
     onBeginStory: (String, String?) -> Unit,
     onListenClick: (String) -> Unit,
     onOpenMapClick: (String?) -> Unit,
@@ -91,6 +95,7 @@ fun HomeScreen(
     onTabSelect: (TopTab) -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    shareFromCurated: Boolean = false,
 ) {
     val palette = KidoryThemeTokens.palette
     val burgundy = if (palette.isDark) Color(0xFFB5283C) else Color(0xFF5D1320)
@@ -236,7 +241,7 @@ fun HomeScreen(
 
                         Spacer(Modifier.height(10.dp))
 
-                        // Material 3 HorizontalCenteredHeroCarousel — top HALF over palette, bottom HALF on White/AMOLED Black!
+                        // True CRED 3D Perspective + Air India Parallax Hero Carousel — overlapping halfway!
                         KiddooriStoryCarousel(
                             stories = carouselItems,
                             activeStoryId = state.continueStory?.id,
@@ -246,6 +251,7 @@ fun HomeScreen(
                             onToggleMute = onToggleMute,
                             sharedTransitionScope = sharedTransitionScope,
                             animatedVisibilityScope = animatedVisibilityScope,
+                            shareKeyActive = !shareFromCurated,
                         )
                     }
                 }
@@ -272,8 +278,9 @@ fun HomeScreen(
                 }
             }
 
-            // 3. Curated for You
+            // 3. Curated for You (with Air India scroll-linked cover parallax)
             item {
+                val curatedListState = rememberLazyListState()
                 Column(modifier = Modifier.staggeredEntrance(delayMs = 130)) {
                     SectionHeader(
                         title = "Curated for You",
@@ -282,16 +289,26 @@ fun HomeScreen(
                         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
                     )
                     LazyRow(
+                        state = curatedListState,
                         contentPadding = PaddingValues(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(orderedStories, key = { "curated_${it.id}" }) { story ->
+                        itemsIndexed(orderedStories, key = { _, it -> "curated_${it.id}" }) { index, story ->
+                            val itemOffset = curatedListState.layoutInfo.visibleItemsInfo
+                                .firstOrNull { it.index == index }
+                                ?.let { info ->
+                                    val vpWidth = curatedListState.layoutInfo.viewportEndOffset.coerceAtLeast(1)
+                                    val center = info.offset + info.size / 2f
+                                    ((center - vpWidth / 2f) / (vpWidth / 2f)).coerceIn(-1f, 1f)
+                                } ?: 0f
                             CuratedCoverCard(
                                 story = story,
                                 lang = lang,
-                                onClick = { onStoryClick(story.id) },
+                                parallaxOffset = itemOffset,
+                                onClick = { onCuratedStoryClick(story.id) },
                                 sharedTransitionScope = sharedTransitionScope,
                                 animatedVisibilityScope = animatedVisibilityScope,
+                                shareKeyActive = shareFromCurated,
                             )
                         }
                     }
@@ -777,17 +794,19 @@ private fun DiscoverTile(
 private fun CuratedCoverCard(
     story: Story,
     lang: StoryLanguage,
+    parallaxOffset: Float = 0f,
     onClick: () -> Unit,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    shareKeyActive: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val sharedMod = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+    val sharedMod = if (shareKeyActive && sharedTransitionScope != null && animatedVisibilityScope != null) {
         with(sharedTransitionScope) {
             Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = "story_curated_${story.id}"),
+                sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
                 animatedVisibilityScope = animatedVisibilityScope,
-                boundsTransform = { _, _ -> spring(stiffness = 380f, dampingRatio = 0.86f) },
+                boundsTransform = { _, _ -> spring(stiffness = 340f, dampingRatio = 0.84f) },
             )
         }
     } else Modifier
@@ -805,7 +824,13 @@ private fun CuratedCoverCard(
         Box(modifier = Modifier.fillMaxSize()) {
             StoryCardArtwork(
                 illustrationKey = story.illustrationKey,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = 1.18f
+                        scaleY = 1.18f
+                        translationX = parallaxOffset * 26f
+                    },
             )
             Box(
                 modifier = Modifier
