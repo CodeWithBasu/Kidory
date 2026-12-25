@@ -154,12 +154,12 @@ fun HomeScreen(
                 val headerInk = if (palette.isDark) Color(0xFFF8F4EE) else Color(0xFF1F1611)
                 val headerSubInk = if (palette.isDark) Color(0xFFD6CEE0) else Color(0xFF473A2F)
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    // Illustrated camp/forest palette ends EXACTLY halfway behind the 360.dp carousel!
+                    // Illustrated camp/forest palette ends right behind the halfway mark of the compact 238.dp card!
                     ExpensiveHeaderPalette(
                         isDark = palette.isDark,
                         modifier = Modifier
                             .matchParentSize()
-                            .padding(bottom = 180.dp)
+                            .padding(bottom = 174.dp)
                             .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)),
                     )
 
@@ -247,6 +247,8 @@ fun HomeScreen(
                             activeStoryId = state.continueStory?.id,
                             isAmbientMuted = state.isAmbientMuted,
                             accentColor = Color(0xFFF5B041),
+                            titleColor = palette.textPrimary,
+                            subtitleColor = palette.textSecondary,
                             onOpenStory = { item, _ -> onStoryClick(item.id) },
                             onToggleMute = onToggleMute,
                             sharedTransitionScope = sharedTransitionScope,
