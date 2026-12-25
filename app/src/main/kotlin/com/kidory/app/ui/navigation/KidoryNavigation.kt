@@ -9,8 +9,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -48,6 +50,7 @@ fun KidoryNavigation(app: KidoryApplication) {
     val backStack = rememberNavBackStack(startKey)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var shareFromCurated by remember { mutableStateOf(false) }
 
     val stories = remember { app.repository.getStories() }
     val allProgress by app.repository.observeAllProgress().collectAsStateWithLifecycle(emptyMap())
@@ -110,6 +113,12 @@ fun KidoryNavigation(app: KidoryApplication) {
                 HomeScreen(
                     state = state,
                     onStoryClick = { id ->
+                        shareFromCurated = false
+                        app.hapticEngine.subtleTick()
+                        backStack.add(StoryDetailKey(id))
+                    },
+                    onCuratedStoryClick = { id ->
+                        shareFromCurated = true
                         app.hapticEngine.subtleTick()
                         backStack.add(StoryDetailKey(id))
                     },
@@ -150,6 +159,7 @@ fun KidoryNavigation(app: KidoryApplication) {
                     onTabSelect = onTabSelect,
                     sharedTransitionScope = sharedScope,
                     animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+                    shareFromCurated = shareFromCurated,
                 )
             }
 
@@ -378,6 +388,10 @@ fun KidoryNavigation(app: KidoryApplication) {
                     onResetProgress = {
                         app.hapticEngine.choiceClick()
                         scope.launch { app.repository.resetAllData() }
+                    },
+                    onReplayIntro = {
+                        app.hapticEngine.subtleTick()
+                        backStack.add(OnboardingKey)
                     },
                     onTabSelect = onTabSelect,
                 )
