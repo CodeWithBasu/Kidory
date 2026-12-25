@@ -54,6 +54,7 @@ import com.kidory.app.ui.components.KidoryBottomBar
 import com.kidory.app.ui.components.KidoryIcons
 import com.kidory.app.ui.components.MorphingMixerSlider
 import com.kidory.app.ui.components.RulerSpeedSlider
+import com.kidory.app.ui.components.SpotifySpeedSheet
 import com.kidory.app.ui.components.StoryCardArtwork
 import com.kidory.app.ui.components.TopTab
 import com.kidory.app.ui.theme.KidoryThemeTokens
@@ -83,6 +84,8 @@ fun AudioTheaterScreen(
 ) {
     val palette = KidoryThemeTokens.palette
     var dimmed by remember { mutableStateOf(false) }
+    var showSpeedSheet by remember { mutableStateOf(false) }
+    val speedLabel = "%.2f".format(narrationSpeed).trimEnd('0').trimEnd('.') + "×"
 
     val transition = rememberInfiniteTransition(label = "audioGlow")
     val pulse by transition.animateFloat(
@@ -172,6 +175,31 @@ fun AudioTheaterScreen(
                 }
                 IconButton(onClick = { onSkipBeat(1) }) {
                     Icon(KidoryIcons.SkipForward, contentDescription = "Next beat", tint = palette.textPrimary, modifier = Modifier.size(26.dp))
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            // Spotify-style tappable Speed Pill -> opens dedicated Speed Ruler Bottom Sheet
+            Surface(
+                onClick = {
+                    onRulerTick()
+                    showSpeedSheet = true
+                },
+                shape = CircleShape,
+                color = palette.accentPrimary.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, SolidColor(palette.accentPrimary.copy(alpha = 0.45f))),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(KidoryIcons.Sparkle, null, tint = palette.accentPrimary, modifier = Modifier.size(13.dp))
+                    Text(
+                        text = "$speedLabel Speed",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = palette.accentPrimary,
+                    )
                 }
             }
 
@@ -270,6 +298,21 @@ fun AudioTheaterScreen(
             onSelect = onTabSelect,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+
+        // Spotify Speed Slider Bottom Sheet
+        if (showSpeedSheet) {
+            SpotifySpeedSheet(
+                speed = narrationSpeed,
+                accentColor = palette.accentPrimary,
+                onAccentColor = palette.onAccent,
+                containerColor = palette.surfaceElevated,
+                inkColor = palette.textPrimary,
+                subInkColor = palette.textSecondary,
+                onSpeedChange = onNarrationSpeedChange,
+                onStepTick = onRulerTick,
+                onDismiss = { showSpeedSheet = false },
+            )
+        }
 
         // Screen-dim Bedtime Lock overlay (tap anywhere to wake)
         if (dimmed) {
