@@ -811,6 +811,10 @@ fun AppleBooksPageFlipContainer(
     val focusRequester = remember { FocusRequester() }
     var widthPx by remember { mutableFloatStateOf(1f) }
     var isDragging by remember { mutableStateOf(false) }
+    var isFlipping by remember { mutableStateOf(false) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val latestPage by androidx.compose.runtime.rememberUpdatedState(pageIndex)
+    val latestCount by androidx.compose.runtime.rememberUpdatedState(pageCount)
 
     // Signed flip progress: 0 = flat, (0 -> +1) = turning forward (next), (0 -> -1) = turning back (prev)
     val flipProgress = remember { Animatable(0f) }
@@ -819,40 +823,56 @@ fun AppleBooksPageFlipContainer(
         runCatching { focusRequester.requestFocus() }
     }
 
-    fun animateFlip(direction: Int) {
-        val targetPage = (pageIndex + direction).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
-        if (targetPage == pageIndex) {
-            scope.launch { flipProgress.animateTo(0f, spring(dampingRatio = 0.80f, stiffness = 420f)) }
-            return
-        }
+    fun cancelFlip() {
+        dragOffset = 0f
         scope.launch {
-            if (useReduced) {
-                onPageTurnTick()
-                onPageChange(targetPage)
-                flipProgress.snapTo(0f)
-            } else {
-                val target = if (direction > 0) 1f else -1f
+            isFlipping = true
+            try {
                 flipProgress.animateTo(
-                    targetValue = target,
-                    animationSpec = spring(dampingRatio = 0.88f, stiffness = 240f),
+                    targetValue = 0f,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
                 )
-                onPageTurnTick()
-                onPageChange(targetPage)
-                flipProgress.snapTo(0f)
+            } finally {
+                isFlipping = false
             }
         }
     }
 
-    fun cancelFlip() {
+    fun animateFlip(direction: Int) {
+        if (isFlipping) return
+        val cur = latestPage
+        val targetPage = (cur + direction).coerceIn(0, (latestCount - 1).coerceAtLeast(0))
+        if (targetPage == cur) {
+            cancelFlip()
+            return
+        }
+        isFlipping = true
+        val startProgress = dragOffset
+        dragOffset = 0f
         scope.launch {
-            flipProgress.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
-            )
+            try {
+                if (useReduced) {
+                    onPageTurnTick()
+                    onPageChange(targetPage)
+                    flipProgress.snapTo(0f)
+                } else {
+                    if (startProgress != 0f) flipProgress.snapTo(startProgress)
+                    val target = if (direction > 0) 1f else -1f
+                    flipProgress.animateTo(
+                        targetValue = target,
+                        animationSpec = spring(dampingRatio = 0.90f, stiffness = 280f),
+                    )
+                    onPageTurnTick()
+                    onPageChange(targetPage)
+                    flipProgress.snapTo(0f)
+                }
+            } finally {
+                isFlipping = false
+            }
         }
     }
 
-    val p = flipProgress.value
+    val p = if (isDragging) dragOffset else flipProgress.value
     val absP = abs(p).coerceIn(0f, 1f)
     val dir = if (p > 0f) 1 else if (p < 0f) -1 else 0
     val underPageIdx = when {
@@ -868,7 +888,7 @@ fun AppleBooksPageFlipContainer(
             .focusable()
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             .onPreviewKeyEvent { event ->
-                if (event.type == KeyEventType.KeyDown) {
+                if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                     when (event.key) {
                         Key.DirectionRight, Key.PageDown, Key.Spacebar -> {
                             animateFlip(+1)
@@ -882,39 +902,45 @@ fun AppleBooksPageFlipContainer(
                     }
                 } else false
             }
-            .pointerInput(pageIndex, pageCount, useReduced) {
+            .pointerInput(useReduced) {
                 detectTapGestures { offset ->
                     val ratio = offset.x / widthPx
                     when {
-                        ratio < 0.20f && pageIndex > 0 -> animateFlip(-1)
-                        ratio > 0.80f && pageIndex < pageCount - 1 -> animateFlip(+1)
+                        ratio < 0.20f && latestPage > 0 -> animateFlip(-1)
+                        ratio > 0.80f && latestPage < latestCount - 1 -> animateFlip(+1)
                         else -> onCenterTap()
                     }
                 }
             }
-            .pointerInput(pageIndex, pageCount, useReduced) {
+            .pointerInput(useReduced) {
                 detectHorizontalDragGestures(
-                    onDragStart = { isDragging = true },
+                    onDragStart = {
+                        if (!isFlipping) {
+                            isDragging = true
+                            dragOffset = 0f
+                        }
+                    },
                     onDragCancel = {
                         isDragging = false
                         cancelFlip()
                     },
                     onDragEnd = {
+                        val cur = dragOffset
                         isDragging = false
-                        val cur = flipProgress.value
                         when {
-                            cur > 0.28f && pageIndex < pageCount - 1 -> animateFlip(+1)
-                            cur < -0.28f && pageIndex > 0 -> animateFlip(-1)
+                            cur > 0.20f && latestPage < latestCount - 1 -> animateFlip(+1)
+                            cur < -0.20f && latestPage > 0 -> animateFlip(-1)
                             else -> cancelFlip()
                         }
                     },
                     onHorizontalDrag = { change, dragAmount ->
-                        change.consume()
-                        val delta = (-dragAmount / (widthPx * 0.85f))
-                        val minP = if (pageIndex > 0) -1f else -0.10f
-                        val maxP = if (pageIndex < pageCount - 1) 1f else 0.10f
-                        val next = (flipProgress.value + delta).coerceIn(minP, maxP)
-                        scope.launch { flipProgress.snapTo(next) }
+                        if (isDragging && !isFlipping) {
+                            change.consume()
+                            val delta = (-dragAmount / (widthPx * 0.80f))
+                            val minP = if (latestPage > 0) -1f else -0.10f
+                            val maxP = if (latestPage < latestCount - 1) 1f else 0.10f
+                            dragOffset = (dragOffset + delta).coerceIn(minP, maxP)
+                        }
                     },
                 )
             },
@@ -926,7 +952,7 @@ fun AppleBooksPageFlipContainer(
                     .fillMaxSize()
                     .background(paperColor),
             ) {
-                pageContent(underPageIdx)
+                androidx.compose.runtime.key(underPageIdx) { pageContent(underPageIdx) }
                 if (!useReduced) {
                     // Cast soft receding shadow onto the revealed page underneath the turning leaf
                     Box(
@@ -961,7 +987,7 @@ fun AppleBooksPageFlipContainer(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (!showBackface) {
-                    pageContent(pageIndex)
+                    androidx.compose.runtime.key(pageIndex) { pageContent(pageIndex) }
                 } else {
                     // Subtle warm paper reverse leaf texture so text never shows mirrored backwards
                     Box(
