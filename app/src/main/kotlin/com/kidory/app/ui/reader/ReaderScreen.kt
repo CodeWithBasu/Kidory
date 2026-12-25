@@ -1,5 +1,6 @@
 package com.kidory.app.ui.reader
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -74,11 +75,16 @@ import com.kidory.app.domain.model.StoryBeat
 import com.kidory.app.domain.model.StoryLanguage
 import com.kidory.app.domain.model.TextAlignMode
 import com.kidory.app.ui.components.AmbientGlowPulse
+import com.kidory.app.ui.components.AppleBooksMenuPop
+import com.kidory.app.ui.components.CelebrationBurstCanvas
 import com.kidory.app.ui.components.ChapterSceneBanner
 import com.kidory.app.ui.components.KidoryIcons
+import com.kidory.app.ui.components.MenuPopAction
 import com.kidory.app.ui.components.MorphingMixerSlider
 import com.kidory.app.ui.components.ParticleCanvas
 import com.kidory.app.ui.components.RulerSpeedSlider
+import com.kidory.app.ui.components.SpotifySpeedSheet
+import com.kidory.app.ui.components.staggeredEntrance
 import com.kidory.app.ui.components.tactilePress
 import com.kidory.app.ui.theme.KidoryPalette
 import com.kidory.app.ui.theme.toPalette
@@ -123,6 +129,9 @@ fun ReaderScreen(
     val accent by animateColorAsState(targetPalette.accentPrimary, tween(900), label = "readerAccent")
     val lang = state.settings.activeLanguage
     val scrollState = rememberScrollState()
+    var showQuickMenu by remember { mutableStateOf(false) }
+    var showSpeedSheet by remember { mutableStateOf(false) }
+    BackHandler(enabled = showQuickMenu) { showQuickMenu = false }
 
     LaunchedEffect(chapter.id) { scrollState.scrollTo(0) }
     LaunchedEffect(state.toastMessage) {
@@ -175,15 +184,25 @@ fun ReaderScreen(
                 Spacer(Modifier.height(20.dp))
 
                 if (chapter.isSecret) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = accent.copy(alpha = 0.20f),
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
-                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(KidoryIcons.Sparkle, null, tint = accent, modifier = Modifier.size(12.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("SECRET CHAPTER", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = accent)
+                        CelebrationBurstCanvas(
+                            color = accent,
+                            triggerKey = "secret_${chapter.id}",
+                            modifier = Modifier.size(120.dp),
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = accent.copy(alpha = 0.22f),
+                            border = BorderStroke(1.dp, SolidColor(accent.copy(alpha = 0.6f))),
+                        ) {
+                            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(KidoryIcons.Sparkle, null, tint = accent, modifier = Modifier.size(13.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("SECRET CHAPTER UNLOCKED", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = accent)
+                            }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -207,18 +226,20 @@ fun ReaderScreen(
                 val shownBeats = chapter.beats.take(state.visibleBeatCount.coerceAtLeast(1))
                 shownBeats.forEachIndexed { idx, beat ->
                     val isActiveNarration = state.activeNarrationBeat == idx
-                    BeatCard(
-                        beat = beat,
-                        lang = lang,
-                        fontSizeSp = state.settings.fontSizeSp,
-                        textAlign = align,
-                        coReading = state.settings.coReadingMode,
-                        isHighlighted = isActiveNarration,
-                        palette = targetPalette,
-                        ink = ink,
-                        accent = accent,
-                        onSaveQuote = { onSaveQuote(beat) },
-                    )
+                    Box(modifier = Modifier.staggeredEntrance(delayMs = (idx * 75).coerceAtMost(380))) {
+                        BeatCard(
+                            beat = beat,
+                            lang = lang,
+                            fontSizeSp = state.settings.fontSizeSp,
+                            textAlign = align,
+                            coReading = state.settings.coReadingMode,
+                            isHighlighted = isActiveNarration,
+                            palette = targetPalette,
+                            ink = ink,
+                            accent = accent,
+                            onSaveQuote = { onSaveQuote(beat) },
+                        )
+                    }
                     Spacer(Modifier.height(12.dp))
                 }
 
@@ -267,7 +288,7 @@ fun ReaderScreen(
                         Spacer(Modifier.height(10.dp))
                     }
                 }
-                Spacer(Modifier.height(92.dp))
+                Spacer(Modifier.height(140.dp))
             }
         }
 
@@ -297,23 +318,60 @@ fun ReaderScreen(
                         textAlign = TextAlign.Center,
                     )
                     Row {
-                        IconButton(onClick = onToggleBookmark) {
-                            Icon(
-                                if (state.isBookmarked) KidoryIcons.BookmarkFilled else KidoryIcons.Bookmark,
-                                contentDescription = "Bookmark",
-                                tint = if (state.isBookmarked) accent else ink,
-                                modifier = Modifier.size(19.dp),
-                            )
-                        }
                         IconButton(onClick = onToggleAudioBar) {
                             Icon(KidoryIcons.Audio, contentDescription = "Audio mixer", tint = if (state.showAudioBar) accent else ink, modifier = Modifier.size(20.dp))
                         }
-                        IconButton(onClick = onToggleSettings) {
-                            Icon(KidoryIcons.Settings, contentDescription = "Reader settings", tint = ink, modifier = Modifier.size(20.dp))
-                        }
+                        Spacer(Modifier.width(46.dp))
                     }
                 }
             }
+        }
+
+        // Apple Books staggered floating pill menu overlay for Reader actions
+        AnimatedVisibility(
+            visible = state.chromeVisible,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 10.dp, end = 12.dp),
+        ) {
+            AppleBooksMenuPop(
+                expanded = showQuickMenu,
+                onToggle = { showQuickMenu = !showQuickMenu },
+                onDismiss = { showQuickMenu = false },
+                triggerBg = targetPalette.surfaceElevated.copy(alpha = 0.92f),
+                triggerIcon = KidoryIcons.Settings,
+                triggerTint = ink,
+                popupSurface = if (targetPalette.isDark) Color(0xF01B1526) else Color(0xF02B1E24),
+                actions = listOf(
+                    MenuPopAction(
+                        label = "Reading Comfort",
+                        icon = KidoryIcons.Settings,
+                        tint = Color(0xFFF5B041),
+                        onClick = onToggleSettings,
+                    ),
+                    MenuPopAction(
+                        label = "Narration Speed",
+                        icon = KidoryIcons.Sparkle,
+                        tint = Color(0xFFB7B0FF),
+                        onClick = { showSpeedSheet = true },
+                    ),
+                    MenuPopAction(
+                        label = if (state.isBookmarked) "Saved" else "Bookmark",
+                        icon = if (state.isBookmarked) KidoryIcons.BookmarkFilled else KidoryIcons.Bookmark,
+                        tint = Color(0xFFFFA940),
+                        onClick = onToggleBookmark,
+                    ),
+                    MenuPopAction(
+                        label = "Story Map",
+                        icon = KidoryIcons.Map,
+                        tint = Color(0xFF73D2DE),
+                        onClick = onOpenMap,
+                    ),
+                ),
+            )
         }
 
         // Collapsible Dual-Track Audio Mixer Bar matching spec section 5.4
@@ -327,6 +385,7 @@ fun ReaderScreen(
                 isSpeaking = state.isNarrationSpeaking,
                 narrationVolume = state.settings.narrationVolume,
                 ambientVolume = state.settings.ambientVolume,
+                narrationSpeed = state.settings.narrationSpeed,
                 isMuted = state.settings.ambientMuted,
                 sleepOption = state.sleepOption,
                 sleepSeconds = state.sleepSecondsRemaining,
@@ -334,6 +393,7 @@ fun ReaderScreen(
                 onToggleNarration = onToggleNarration,
                 onNarrationVolChange = onNarrationVolumeChange,
                 onAmbientVolChange = onAmbientVolumeChange,
+                onSpeedClick = { showSpeedSheet = true },
                 onToggleMute = onToggleMute,
                 onCycleSleep = onCycleSleepTimer,
             )
@@ -383,6 +443,20 @@ fun ReaderScreen(
                 onNarrationSpeedChange = onNarrationSpeedChange,
                 onRulerTick = onRulerTick,
                 onClose = onDismissSettings,
+            )
+        }
+
+        if (showSpeedSheet) {
+            SpotifySpeedSheet(
+                speed = state.settings.narrationSpeed,
+                accentColor = targetPalette.accentPrimary,
+                onAccentColor = targetPalette.onAccent,
+                containerColor = targetPalette.surfaceElevated,
+                inkColor = targetPalette.textPrimary,
+                subInkColor = targetPalette.textSecondary,
+                onSpeedChange = onNarrationSpeedChange,
+                onStepTick = onRulerTick,
+                onDismiss = { showSpeedSheet = false },
             )
         }
     }
@@ -543,14 +617,19 @@ private fun EndingPanel(
             },
     ) {
         Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(64.dp)) {
-                AmbientGlowPulse(color = color, radiusDp = 32.dp)
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(92.dp)) {
+                CelebrationBurstCanvas(
+                    color = color,
+                    triggerKey = chapter.id,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                AmbientGlowPulse(color = color, radiusDp = 36.dp, doubleRing = true)
                 Icon(
                     KidoryIcons.Sparkle,
                     null,
                     tint = color,
                     modifier = Modifier
-                        .size(30.dp)
+                        .size(32.dp)
                         .graphicsLayer {
                             scaleX = badgeScale
                             scaleY = badgeScale
@@ -598,6 +677,7 @@ private fun DualTrackAudioBar(
     isSpeaking: Boolean,
     narrationVolume: Float,
     ambientVolume: Float,
+    narrationSpeed: Float,
     isMuted: Boolean,
     sleepOption: SleepTimerOption,
     sleepSeconds: Int?,
@@ -605,59 +685,84 @@ private fun DualTrackAudioBar(
     onToggleNarration: () -> Unit,
     onNarrationVolChange: (Float) -> Unit,
     onAmbientVolChange: (Float) -> Unit,
+    onSpeedClick: () -> Unit,
     onToggleMute: () -> Unit,
     onCycleSleep: () -> Unit,
 ) {
+    val speedLabel = "%.2f".format(narrationSpeed).trimEnd('0').trimEnd('.') + "×"
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = palette.surfaceElevated.copy(alpha = 0.96f),
+        shape = RoundedCornerShape(24.dp),
+        color = palette.surfaceElevated.copy(alpha = 0.97f),
         border = BorderStroke(1.dp, SolidColor(palette.dividerSubtle)),
-        shadowElevation = 10.dp,
+        shadowElevation = 12.dp,
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(onClick = onToggleNarration, shape = CircleShape, color = palette.accentPrimary, modifier = Modifier.size(36.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(if (isSpeaking) KidoryIcons.Pause else KidoryIcons.Play, contentDescription = "Read aloud", tint = palette.onAccent, modifier = Modifier.size(18.dp))
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Surface(onClick = onToggleNarration, shape = CircleShape, color = palette.accentPrimary, modifier = Modifier.size(36.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(if (isSpeaking) KidoryIcons.Pause else KidoryIcons.Play, contentDescription = "Read aloud", tint = palette.onAccent, modifier = Modifier.size(18.dp))
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = if (isSpeaking) "Narrating…" else "Audio Mixer",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = palette.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    onClick = onSpeedClick,
+                    shape = CircleShape,
+                    color = palette.accentPrimary.copy(alpha = 0.16f),
+                    border = BorderStroke(1.dp, SolidColor(palette.accentPrimary.copy(alpha = 0.42f))),
+                ) {
+                    Text(
+                        text = speedLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = palette.accentPrimary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                IconButton(onClick = onToggleMute, modifier = Modifier.size(32.dp)) {
+                    Icon(if (isMuted) KidoryIcons.VolumeOff else KidoryIcons.VolumeOn, null, tint = palette.textPrimary, modifier = Modifier.size(18.dp))
+                }
+                Surface(onClick = onCycleSleep, shape = CircleShape, color = if (sleepOption != SleepTimerOption.OFF) palette.accentPrimary.copy(alpha = 0.22f) else palette.surfaceCard) {
+                    Row(modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(KidoryIcons.Moon, null, tint = palette.accentPrimary, modifier = Modifier.size(13.dp))
+                        Spacer(Modifier.width(4.dp))
+                        val label = sleepSeconds?.let { "${(it + 59) / 60}m" } ?: sleepOption.label
+                        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = palette.textPrimary)
+                    }
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            MorphingMixerSlider(
-                label = "Voice",
-                value = narrationVolume,
-                onValueChange = onNarrationVolChange,
-                activeColor = palette.accentPrimary,
-                trackColor = palette.dividerSubtle,
-                textColor = palette.textSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(10.dp))
-            MorphingMixerSlider(
-                label = if (isMuted) "Muted" else "Ambient",
-                value = if (isMuted) 0f else ambientVolume,
-                onValueChange = onAmbientVolChange,
-                activeColor = palette.successMint,
-                trackColor = palette.dividerSubtle,
-                textColor = palette.textSecondary,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(4.dp))
-            IconButton(onClick = onToggleMute, modifier = Modifier.size(34.dp)) {
-                Icon(if (isMuted) KidoryIcons.VolumeOff else KidoryIcons.VolumeOn, null, tint = palette.textPrimary, modifier = Modifier.size(18.dp))
-            }
-            Surface(onClick = onCycleSleep, shape = RoundedCornerShape(12.dp), color = if (sleepOption != SleepTimerOption.OFF) palette.accentPrimary.copy(alpha = 0.22f) else palette.surfaceCard) {
-                Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(KidoryIcons.Moon, null, tint = palette.accentPrimary, modifier = Modifier.size(13.dp))
-                    Spacer(Modifier.width(4.dp))
-                    val label = sleepSeconds?.let { "${(it + 59) / 60}m" } ?: sleepOption.label
-                    Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = palette.textPrimary)
-                }
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MorphingMixerSlider(
+                    label = "Voice",
+                    value = narrationVolume,
+                    onValueChange = onNarrationVolChange,
+                    activeColor = palette.accentPrimary,
+                    trackColor = palette.dividerSubtle,
+                    textColor = palette.textSecondary,
+                    modifier = Modifier.weight(1f),
+                )
+                MorphingMixerSlider(
+                    label = if (isMuted) "Muted" else "Ambient",
+                    value = if (isMuted) 0f else ambientVolume,
+                    onValueChange = onAmbientVolChange,
+                    activeColor = palette.successMint,
+                    trackColor = palette.dividerSubtle,
+                    textColor = palette.textSecondary,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
     }
