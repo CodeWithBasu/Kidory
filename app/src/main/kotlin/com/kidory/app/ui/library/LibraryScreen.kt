@@ -81,6 +81,7 @@ fun LibraryScreen(
     onReducedMotionChange: (Boolean) -> Unit,
     onBedtimeModeChange: (Boolean) -> Unit,
     onResetProgress: () -> Unit,
+    onReplayIntro: () -> Unit = {},
     onTabSelect: (TopTab) -> Unit,
 ) {
     val palette = KidoryThemeTokens.palette
@@ -301,7 +302,13 @@ fun LibraryScreen(
                         }
 
                         item {
-                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                TextButton(onClick = onReplayIntro) {
+                                    Text("Replay Welcome Intro", color = palette.accentPrimary, fontWeight = FontWeight.SemiBold)
+                                }
                                 TextButton(onClick = { confirmReset = true }) {
                                     Text("Reset Reading Progress", color = palette.accentSecondary)
                                 }
