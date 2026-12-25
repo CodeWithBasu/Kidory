@@ -520,7 +520,8 @@ fun SpotifySpeedSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val speedLabel = "%.2f".format(speed).trimEnd('0').trimEnd('.') + "×"
+    val snappedSpeed = (0.75f + ((speed - 0.75f) / 0.05f).roundToInt().coerceIn(0, 15) * 0.05f)
+    val speedLabel = "%.2f".format(snappedSpeed).trimEnd('0').trimEnd('.') + "×"
     val presets = listOf(0.75f, 1.0f, 1.25f, 1.5f)
 
     ModalBottomSheet(
