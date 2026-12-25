@@ -13,7 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,14 +22,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.CarouselDefaults
-import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,15 +42,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 
 @Immutable
 data class StoryCarouselItem(
@@ -65,14 +68,15 @@ data class StoryCarouselItem(
 )
 
 /**
- * 120Hz GPU-masked Hero Story Carousel combining:
- * - Material 3 HorizontalCenteredHeroCarousel (dot-free clean hero framing)
- * - Air India inner-image horizontal parallax (21ar/open-ui Shots 0743)
- * - CRED subtle 3D Y-axis card tilt on side cards (21ar/open-ui Shots 1423)
+ * True 120Hz CRED 3D Perspective + Air India Parallax Hero Carousel:
+ * - Continuous `pageOffset` driving genuine Y-axis 3D card tilt (±22°), depth scale (0.85 → 1.0),
+ *   and elevated drop shadows on peeking side cards
+ * - Inner cover illustration glides horizontally at independent parallax speed inside each card
+ * - Zero clipped letters or badges on side strips (smooth alpha tied to scroll offset)
  * - Canopi SharedTransitionLayout hero morph into StoryDetailScreen
- * - Tactile spring press bounce + 5-second touch-aware auto-advance
+ * - Dot-free bottom edge + gentle 5-second touch-aware auto-advance
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun KiddooriStoryCarousel(
     stories: List<StoryCarouselItem>,
@@ -84,99 +88,100 @@ fun KiddooriStoryCarousel(
     autoAdvanceMs: Long = 5000L,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedVisibilityScope: AnimatedVisibilityScope? = null,
+    shareKeyActive: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val featured = remember(stories) { stories.take(20) }
     if (featured.isEmpty()) return
     val latestFeatured by rememberUpdatedState(featured)
-    val carouselState = rememberCarouselState { latestFeatured.size }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { latestFeatured.size })
     val scope = rememberCoroutineScope()
-    val storyKeys = remember(featured) { featured.map { it.id } }
     val heroShape = remember { RoundedCornerShape(28.dp) }
 
-    LaunchedEffect(carouselState, storyKeys, autoAdvanceMs) {
-        if (carouselState.currentItem >= latestFeatured.size) {
-            carouselState.scrollToItem(0)
-        }
+    LaunchedEffect(pagerState, featured.size, autoAdvanceMs) {
         if (autoAdvanceMs <= 0L) return@LaunchedEffect
         while (true) {
             delay(autoAdvanceMs)
             val size = latestFeatured.size
-            if (size > 1 && !carouselState.isScrollInProgress) {
-                val next = (carouselState.currentItem + 1) % size
-                carouselState.animateScrollToItem(next)
+            if (size > 1 && !pagerState.isScrollInProgress) {
+                val next = (pagerState.currentPage + 1) % size
+                pagerState.animateScrollToPage(next)
             }
         }
     }
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val heroMaxWidth = (maxWidth - 32.dp).coerceAtLeast(240.dp)
-        HorizontalCenteredHeroCarousel(
-            state = carouselState,
-            maxItemWidth = heroMaxWidth,
-            itemSpacing = 8.dp,
-            flingBehavior = CarouselDefaults.singleAdvanceFlingBehavior(carouselState),
-            contentPadding = PaddingValues(horizontal = 16.dp),
+    HorizontalPager(
+        state = pagerState,
+        contentPadding = PaddingValues(horizontal = 36.dp),
+        pageSpacing = 12.dp,
+        flingBehavior = PagerDefaults.flingBehavior(state = pagerState),
+        beyondViewportPageCount = 1,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(366.dp),
+    ) { page ->
+        val story = latestFeatured.getOrNull(page) ?: return@HorizontalPager
+        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+        val absOffset = pageOffset.absoluteValue.coerceIn(0f, 1f)
+        val isCentered = pagerState.currentPage == page
+        val isActive = activeStoryId == story.id
+        val cardTint = remember(story.tintHex) { Color(story.tintHex) }
+        val interaction = remember { MutableInteractionSource() }
+
+        // Smooth continuous badge/text fade so flanking 3D cards never clip letters
+        val overlayAlpha = (1f - absOffset * 1.95f).coerceIn(0f, 1f)
+        val cardElevation = lerp(20.dp, 4.dp, absOffset)
+
+        val sharedCoverMod = if (
+            shareKeyActive && isCentered &&
+            sharedTransitionScope != null && animatedVisibilityScope != null
+        ) {
+            with(sharedTransitionScope) {
+                Modifier.sharedBounds(
+                    sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
+                    animatedVisibilityScope = animatedVisibilityScope,
+                    boundsTransform = { _, _ -> spring(stiffness = 340f, dampingRatio = 0.84f) },
+                )
+            }
+        } else {
+            Modifier
+        }
+
+        Surface(
+            shape = heroShape,
+            color = Color(0xFF12101A),
+            shadowElevation = cardElevation,
+            border = BorderStroke(
+                width = if (isActive) 2.dp else 1.2.dp,
+                brush = SolidColor(
+                    if (isActive) accentColor.copy(alpha = 0.94f)
+                    else Color.White.copy(alpha = lerp(0.28f, 0.12f, absOffset)),
+                ),
+            ),
             modifier = Modifier
-                .fillMaxWidth()
-                .height(360.dp),
-        ) { index ->
-            val story = latestFeatured.getOrNull(index) ?: return@HorizontalCenteredHeroCarousel
-            val isActive = activeStoryId == story.id
-            val isCentered = carouselState.currentItem == index
-            val cardTint = remember(story.tintHex) { Color(story.tintHex) }
-            val interaction = remember { MutableInteractionSource() }
-
-            // Compute focus ratio (0 = fully collapsed side card, 1 = centered hero)
-            val maxItemSize = carouselItemDrawInfo.maxSize.coerceAtLeast(1f)
-            val shrink = (1f - (carouselItemDrawInfo.size / maxItemSize)).coerceIn(0f, 1f)
-            // Fade badges & text smoothly to zero before side cards narrow (prevents clipped letters like "F")
-            val overlayAlpha = (1f - shrink * 2.6f).coerceIn(0f, 1f)
-            val sign = when {
-                index < carouselState.currentItem -> -1f
-                index > carouselState.currentItem -> 1f
-                else -> 0f
-            }
-
-            val sharedCoverMod = if (isCentered && sharedTransitionScope != null && animatedVisibilityScope != null) {
-                with(sharedTransitionScope) {
-                    Modifier.sharedBounds(
-                        sharedContentState = rememberSharedContentState(key = "story_hero_${story.id}"),
-                        animatedVisibilityScope = animatedVisibilityScope,
-                        boundsTransform = { _, _ -> spring(stiffness = 360f, dampingRatio = 0.84f) },
-                    )
+                .fillMaxSize()
+                .graphicsLayer {
+                    // CRED-style unmistakable 3D perspective carousel tilt + depth scaling
+                    val s = lerp(1f, 0.85f, absOffset)
+                    scaleX = s
+                    scaleY = lerp(1f, 0.81f, absOffset)
+                    rotationY = (pageOffset * 20f).coerceIn(-26f, 26f)
+                    translationY = absOffset * 14.dp.toPx()
+                    alpha = lerp(1f, 0.78f, absOffset)
+                    cameraDistance = 11f * density
                 }
-            } else {
-                Modifier
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        // CRED-style unmistakable 3D perspective tilt & depth on flanking cards
-                        rotationY = -sign * shrink * 16f
-                        scaleY = 1f - shrink * 0.06f
-                        cameraDistance = 10f * density
+                .then(sharedCoverMod)
+                .tactilePress(interaction, pressedScale = 0.96f)
+                .clickable(interactionSource = interaction, indication = null) {
+                    if (isCentered) {
+                        onOpenStory(story, latestFeatured)
+                    } else {
+                        scope.launch { pagerState.animateScrollToPage(page) }
                     }
-                    .then(sharedCoverMod)
-                    .maskClip(heroShape)
-                    .maskBorder(
-                        border = BorderStroke(
-                            width = if (isActive) 1.8.dp else 1.2.dp,
-                            color = if (isActive) accentColor.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.22f),
-                        ),
-                        shape = heroShape,
-                    )
-                    .tactilePress(interaction, pressedScale = 0.96f)
-                    .clickable(interactionSource = interaction, indication = null) {
-                        if (isCentered) {
-                            onOpenStory(story, latestFeatured)
-                        } else {
-                            scope.launch { carouselState.animateScrollToItem(index) }
-                        }
-                    },
-            ) {
+                },
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Tinted backdrop fallback
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -191,7 +196,7 @@ fun KiddooriStoryCarousel(
                         ),
                 )
 
-                // Air India-style cinematic inner-image horizontal parallax inside masked frame
+                // Air India-style continuous horizontal parallax glide inside the 3D card frame
                 if (story.coverRes != null) {
                     Image(
                         painter = painterResource(story.coverRes),
@@ -200,14 +205,15 @@ fun KiddooriStoryCarousel(
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                val zoom = 1.24f - (1f - shrink) * 0.14f
+                                val zoom = 1.22f + absOffset * 0.08f
                                 scaleX = zoom
                                 scaleY = zoom
-                                translationX = sign * shrink * 115f
+                                translationX = pageOffset * 145f
                             },
                     )
                 }
 
+                // Tinted cinematic bottom scrim for crisp typography
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -216,24 +222,24 @@ fun KiddooriStoryCarousel(
                                 colors = listOf(
                                     Color.Transparent,
                                     Color.Transparent,
-                                    cardTint.copy(alpha = 0.18f),
-                                    Color.Black.copy(alpha = 0.86f),
+                                    cardTint.copy(alpha = 0.22f),
+                                    Color.Black.copy(alpha = 0.88f),
                                 ),
                             ),
                         ),
                 )
 
-                // Top-left World / Reading pill badge (fades out cleanly on peeking strips)
+                // Top-left World / Reading pill badge
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(14.dp)
                         .graphicsLayer { alpha = overlayAlpha }
                         .clip(CircleShape)
-                        .background(Color(0xB80B0A10))
+                        .background(Color(0xBF0B0A10))
                         .border(
                             width = 1.dp,
-                            color = if (isActive) accentColor.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.22f),
+                            color = if (isActive) accentColor.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.24f),
                             shape = CircleShape,
                         )
                         .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -242,7 +248,7 @@ fun KiddooriStoryCarousel(
                 ) {
                     if (isActive) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(13.dp)) {
-                            AmbientGlowPulse(color = accentColor, radiusDp = 8.dp)
+                            AmbientGlowPulse(color = accentColor, radiusDp = 9.dp)
                             Icon(
                                 imageVector = KidoryIcons.Play,
                                 contentDescription = null,
@@ -267,6 +273,7 @@ fun KiddooriStoryCarousel(
                     )
                 }
 
+                // Top-right Audio mute / badge
                 if (isCentered && onToggleMute != null) {
                     Box(
                         modifier = Modifier
@@ -275,8 +282,8 @@ fun KiddooriStoryCarousel(
                             .graphicsLayer { alpha = overlayAlpha }
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(Color(0xB80C0C10))
-                            .border(1.dp, Color.White.copy(alpha = 0.26f), CircleShape)
+                            .background(Color(0xBF0C0C10))
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape)
                             .clickable(onClick = onToggleMute),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -307,6 +314,7 @@ fun KiddooriStoryCarousel(
                     }
                 }
 
+                // Bottom-left Title & Metadata (glides smoothly opposite parallax)
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -314,7 +322,8 @@ fun KiddooriStoryCarousel(
                         .padding(horizontal = 18.dp, vertical = 18.dp)
                         .graphicsLayer {
                             alpha = overlayAlpha
-                            translationY = shrink * 24f
+                            translationX = -pageOffset * 38f
+                            translationY = absOffset * 20f
                         },
                 ) {
                     Text(
@@ -329,7 +338,7 @@ fun KiddooriStoryCarousel(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = story.subtitle,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = Color.White.copy(alpha = 0.86f),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
