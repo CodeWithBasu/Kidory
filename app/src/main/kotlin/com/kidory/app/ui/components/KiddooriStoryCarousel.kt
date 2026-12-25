@@ -112,8 +112,8 @@ fun KiddooriStoryCarousel(
 
     HorizontalPager(
         state = pagerState,
-        contentPadding = PaddingValues(horizontal = 52.dp),
-        pageSpacing = 2.dp,
+        contentPadding = PaddingValues(horizontal = 44.dp),
+        pageSpacing = 8.dp,
         flingBehavior = PagerDefaults.flingBehavior(state = pagerState),
         beyondViewportPageCount = 1,
         modifier = modifier
@@ -166,7 +166,7 @@ fun KiddooriStoryCarousel(
                     scaleX = s
                     scaleY = lerp(1f, 0.81f, absOffset)
                     rotationY = (pageOffset * 20f).coerceIn(-26f, 26f)
-                    translationX = -pageOffset * 14.dp.toPx()
+                    translationX = pageOffset * 32.dp.toPx()
                     translationY = absOffset * 14.dp.toPx()
                     alpha = lerp(1f, 0.78f, absOffset)
                     cameraDistance = 11f * density
