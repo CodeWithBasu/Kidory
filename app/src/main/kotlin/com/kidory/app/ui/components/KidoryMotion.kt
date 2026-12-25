@@ -36,15 +36,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -109,8 +114,8 @@ data class MenuPopAction(
 
 /**
  * Inspired by Apple Books Menu Pop (21ar/open-ui: apple-books-2a8541d6).
- * Multi-layered floating pill actions smoothly pop out from and shrink back into
- * the circular trigger button with spring timing.
+ * Individual stacked floating pill bubbles cascade out one-by-one from the
+ * circular trigger button and shrink + fade smoothly back into it.
  */
 @Composable
 fun AppleBooksMenuPop(
@@ -121,12 +126,12 @@ fun AppleBooksMenuPop(
     triggerBg: Color,
     triggerIcon: ImageVector = KidoryIcons.MoreVert,
     triggerTint: Color = Color.White,
-    popupSurface: Color = Color(0xE81C1628),
+    popupSurface: Color = Color(0xF01B1526),
     modifier: Modifier = Modifier,
 ) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 90f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.72f),
+        animationSpec = spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.68f),
         label = "menuPopRotate",
     )
 
@@ -138,6 +143,7 @@ fun AppleBooksMenuPop(
             onClick = onToggle,
             shape = CircleShape,
             color = triggerBg,
+            border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = if (expanded) 0.42f else 0.16f))),
             modifier = Modifier.size(40.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -152,57 +158,83 @@ fun AppleBooksMenuPop(
             }
         }
 
-        AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn(tween(150)) +
-                scaleIn(
-                    initialScale = 0.65f,
-                    transformOrigin = TransformOrigin(0.9f, 0f),
-                    animationSpec = spring(dampingRatio = 0.70f, stiffness = 460f),
-                ) +
-                slideInVertically(
-                    initialOffsetY = { -it / 4 },
-                    animationSpec = spring(dampingRatio = 0.75f, stiffness = 460f),
-                ),
-            exit = fadeOut(tween(120)) +
-                scaleOut(
-                    targetScale = 0.72f,
-                    transformOrigin = TransformOrigin(0.9f, 0f),
-                    animationSpec = tween(130),
-                ) +
-                slideOutVertically(targetOffsetY = { -it / 5 }, animationSpec = tween(130)),
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 10.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = popupSurface,
-                border = BorderStroke(1.dp, SolidColor(Color.White.copy(alpha = 0.16f))),
-                shadowElevation = 12.dp,
-                modifier = Modifier.padding(top = 8.dp),
-            ) {
-                Column(modifier = Modifier.padding(vertical = 6.dp, horizontal = 6.dp)) {
-                    actions.forEach { action ->
+            actions.forEachIndexed { idx, action ->
+                val delayMs = if (expanded) idx * 45 else (actions.lastIndex - idx) * 28
+                var itemVisible by remember { mutableStateOf(false) }
+                LaunchedEffect(expanded) {
+                    if (expanded) {
+                        delay(delayMs.toLong())
+                        itemVisible = true
+                    } else {
+                        delay(delayMs.toLong())
+                        itemVisible = false
+                    }
+                }
+                val itemScale by animateFloatAsState(
+                    targetValue = if (itemVisible) 1f else 0.32f,
+                    animationSpec = spring(
+                        dampingRatio = if (itemVisible) 0.60f else 0.90f,
+                        stiffness = if (itemVisible) 440f else 520f,
+                    ),
+                    label = "menuPillScale_$idx",
+                )
+                val itemOffsetY by animateFloatAsState(
+                    targetValue = if (itemVisible) 0f else -(idx + 1) * 28f,
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+                    label = "menuPillY_$idx",
+                )
+                val itemAlpha by animateFloatAsState(
+                    targetValue = if (itemVisible) 1f else 0f,
+                    animationSpec = tween(durationMillis = if (itemVisible) 160 else 110),
+                    label = "menuPillAlpha_$idx",
+                )
+                if (expanded || itemAlpha > 0.02f) {
+                    Surface(
+                        onClick = {
+                            onDismiss()
+                            action.onClick()
+                        },
+                        shape = CircleShape,
+                        color = popupSurface,
+                        border = BorderStroke(1.dp, SolidColor(action.tint.copy(alpha = 0.38f))),
+                        shadowElevation = 10.dp,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = itemScale
+                            scaleY = itemScale
+                            translationY = itemOffsetY
+                            alpha = itemAlpha
+                            transformOrigin = TransformOrigin(0.92f, 0.2f)
+                        },
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable {
-                                    onDismiss()
-                                    action.onClick()
-                                }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(start = 16.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
                         ) {
-                            Icon(
-                                imageVector = action.icon,
-                                contentDescription = null,
-                                tint = action.tint,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(10.dp))
                             Text(
                                 text = action.label,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                                 color = Color.White,
                             )
+                            Spacer(Modifier.width(10.dp))
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(CircleShape)
+                                    .background(action.tint.copy(alpha = 0.20f)),
+                            ) {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = null,
+                                    tint = action.tint,
+                                    modifier = Modifier.size(15.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -351,7 +383,7 @@ fun RulerSpeedSlider(
 
 /**
  * Inspired by Apple Podcasts morphing scrub controls (21ar/open-ui).
- * Smoothly expands capsule track height and intensifies active color while dragging.
+ * Smoothly expands capsule track height, scales readout, and reveals a glowing thumb while scrubbing.
  */
 @Composable
 fun MorphingMixerSlider(
@@ -366,16 +398,28 @@ fun MorphingMixerSlider(
     var dragging by remember { mutableStateOf(false) }
     var widthPx by remember { mutableFloatStateOf(1f) }
     val trackHeight: Dp by animateDpAsState(
-        targetValue = if (dragging) 16.dp else 8.dp,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = 480f),
+        targetValue = if (dragging) 22.dp else 10.dp,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 460f),
         label = "morphHeight",
     )
+    val badgeScale by animateFloatAsState(
+        targetValue = if (dragging) 1.18f else 1f,
+        animationSpec = spring(dampingRatio = 0.60f, stiffness = 420f),
+        label = "morphBadge",
+    )
     val fillTint by animateColorAsState(
-        targetValue = if (dragging) activeColor else activeColor.copy(alpha = 0.88f),
+        targetValue = if (dragging) activeColor else activeColor.copy(alpha = 0.90f),
         label = "morphTint",
     )
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = if (dragging) 1.02f else 1f
+                scaleY = if (dragging) 1.02f else 1f
+            },
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -386,19 +430,29 @@ fun MorphingMixerSlider(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (dragging) FontWeight.Bold else FontWeight.Medium,
                 ),
-                color = textColor,
+                color = if (dragging) fillTint else textColor,
             )
-            Text(
-                text = "${(value * 100).roundToInt()}%",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                color = fillTint,
-            )
+            Surface(
+                shape = CircleShape,
+                color = fillTint.copy(alpha = if (dragging) 0.22f else 0.12f),
+                modifier = Modifier.graphicsLayer {
+                    scaleX = badgeScale
+                    scaleY = badgeScale
+                },
+            ) {
+                Text(
+                    text = "${(value * 100).roundToInt()}%",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = fillTint,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+            }
         }
         Box(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(30.dp)
+                .height(34.dp)
                 .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
                 .pointerInput(Unit) {
                     detectTapGestures { offset ->
@@ -426,16 +480,150 @@ fun MorphingMixerSlider(
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(value.coerceIn(0f, 1f))
+                        .fillMaxWidth(value.coerceIn(0.03f, 1f))
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .background(
                             Brush.horizontalGradient(
-                                listOf(fillTint.copy(alpha = 0.72f), fillTint),
+                                listOf(fillTint.copy(alpha = 0.65f), fillTint),
                             ),
                         ),
                 )
             }
+            if (dragging) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val tx = (value.coerceIn(0f, 1f) * size.width).coerceIn(10.dp.toPx(), size.width - 10.dp.toPx())
+                    drawCircle(Color.White, radius = 9.dp.toPx(), center = Offset(tx, size.height / 2f))
+                    drawCircle(fillTint, radius = 5.dp.toPx(), center = Offset(tx, size.height / 2f))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Inspired by Spotify Speed Slider Bottom Sheet (21ar/open-ui).
+ * Opens cleanly from any tappable speed pill with large numeric readout,
+ * preset chips, and the haptic horizontal tick ruler.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SpotifySpeedSheet(
+    speed: Float,
+    accentColor: Color,
+    onAccentColor: Color,
+    containerColor: Color,
+    inkColor: Color,
+    subInkColor: Color,
+    onSpeedChange: (Float) -> Unit,
+    onStepTick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val speedLabel = "%.2f".format(speed).trimEnd('0').trimEnd('.') + "×"
+    val presets = listOf(0.75f, 1.0f, 1.25f, 1.5f)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = containerColor,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 26.dp),
+        ) {
+            Text(
+                text = "Playback Speed",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = subInkColor,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = speedLabel,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = accentColor,
+            )
+            Spacer(Modifier.height(14.dp))
+            RulerSpeedSlider(
+                value = speed,
+                onValueChange = onSpeedChange,
+                onStepTick = onStepTick,
+                accentColor = accentColor,
+                inkColor = inkColor,
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                presets.forEach { preset ->
+                    val active = kotlin.math.abs(speed - preset) < 0.03f
+                    val lbl = "%.2f".format(preset).trimEnd('0').trimEnd('.') + "×"
+                    Surface(
+                        onClick = {
+                            onStepTick()
+                            onSpeedChange(preset)
+                        },
+                        shape = CircleShape,
+                        color = if (active) accentColor else inkColor.copy(alpha = 0.08f),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
+                            Text(
+                                text = lbl,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (active) onAccentColor else inkColor,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Inspired by Spotify Wrapped unlock burst (21ar/open-ui).
+ * GPU-only radial sparkle confetti burst fired on ending & secret chapter unlocks.
+ */
+@Composable
+fun CelebrationBurstCanvas(
+    color: Color,
+    triggerKey: Any,
+    modifier: Modifier = Modifier,
+) {
+    val progress by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 1_100),
+        label = "burst_$triggerKey",
+    )
+    var started by remember(triggerKey) { mutableStateOf(false) }
+    LaunchedEffect(triggerKey) { started = true }
+    val p = if (started) progress else 0f
+    if (p >= 0.99f) return
+    val secondary = Color(0xFFF5B041)
+    Canvas(modifier = modifier) {
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        val maxR = size.minDimension * 0.48f
+        val rays = 14
+        for (i in 0 until rays) {
+            val angle = (i.toFloat() / rays) * (2.0 * PI)
+            val dist = maxR * (0.20f + p * 0.80f)
+            val x = cx + (cos(angle) * dist).toFloat()
+            val y = cy + (sin(angle) * dist).toFloat()
+            val dotR = (if (i % 2 == 0) 6.dp else 4.dp).toPx() * (1f - p * 0.7f)
+            drawCircle(
+                color = (if (i % 2 == 0) color else secondary).copy(alpha = (1f - p) * 0.92f),
+                radius = dotR.coerceAtLeast(1f),
+                center = Offset(x, y),
+            )
         }
     }
 }
@@ -450,6 +638,7 @@ fun AmbientGlowPulse(
     color: Color,
     radiusDp: Dp = 36.dp,
     reducedMotion: Boolean = false,
+    doubleRing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     if (reducedMotion) return
@@ -473,9 +662,17 @@ fun AmbientGlowPulse(
     )
 
     Canvas(modifier = modifier.size(radiusDp * 2)) {
-        val r = (size.minDimension / 2f) * (0.42f + progress * 0.58f)
-        val alpha = (1f - progress) * 0.54f
+        val maxR = size.minDimension / 2f
+        val r = maxR * (0.42f + progress * 0.58f)
+        val alpha = (1f - progress) * 0.58f
         drawCircle(color = color.copy(alpha = alpha), radius = r)
+        if (doubleRing) {
+            val p2 = (progress + 0.5f) % 1f
+            drawCircle(
+                color = color.copy(alpha = (1f - p2) * 0.45f),
+                radius = maxR * (0.42f + p2 * 0.58f),
+            )
+        }
     }
 }
 
