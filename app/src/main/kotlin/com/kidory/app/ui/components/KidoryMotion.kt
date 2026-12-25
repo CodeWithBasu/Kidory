@@ -64,15 +64,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -93,6 +101,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -778,12 +787,12 @@ fun AnimatedWaveformBar(
 }
 
 /**
- * Original skeuomorphic 3D book page-flip container inspired by Apple Books:
- * - Left/right spine-pivoted 3D rotationY with dynamic fold shadow & warm paper backface
- * - Touch drag follows finger 1:1 with cancellation (onDragCancel or short release snaps flat)
- * - Edge tap zones (left 20% = prev, right 20% = next, center = toggle chrome)
- * - Keyboard navigation (Left/Right Arrow, PageUp/PageDown, Space)
- * - Full Reduced Motion fallback (calm opacity fade when reducedMotion or animator scale is 0)
+ * Original Apple Books–style Diagonal Corner Page Curl container (API 24+, 120Hz GPU):
+ * - Peels the bottom-right corner diagonally (or bottom-left when flipping backward)
+ * - Renders the exact reflected backface of the current page inside the curled flap
+ *   with faint bleed-through text, cylindrical crease sheen, and dual cast shadows
+ * - Handles touch drag, cancellation (< 20% or onDragCancel springs flat), edge taps,
+ *   keyboard navigation (Left/Right Arrow, PageUp/PageDown, Space), and Reduced Motion
  */
 @Composable
 fun AppleBooksPageFlipContainer(
@@ -809,14 +818,19 @@ fun AppleBooksPageFlipContainer(
     val useReduced = reducedMotion || animScale == 0f
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
+    val frontLayer = rememberGraphicsLayer()
+    val reflectMatrix = remember { android.graphics.Matrix() }
+    val matrixValues = remember { FloatArray(9) }
+
     var widthPx by remember { mutableFloatStateOf(1f) }
+    var heightPx by remember { mutableFloatStateOf(1f) }
     var isDragging by remember { mutableStateOf(false) }
     var isFlipping by remember { mutableStateOf(false) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     val latestPage by androidx.compose.runtime.rememberUpdatedState(pageIndex)
     val latestCount by androidx.compose.runtime.rememberUpdatedState(pageCount)
 
-    // Signed flip progress: 0 = flat, (0 -> +1) = turning forward (next), (0 -> -1) = turning back (prev)
+    // Signed curl progress: 0 = flat, (0 -> +1) = diagonal peel forward (bottom-right), (0 -> -1) = peel back (bottom-left)
     val flipProgress = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
@@ -830,7 +844,7 @@ fun AppleBooksPageFlipContainer(
             try {
                 flipProgress.animateTo(
                     targetValue = 0f,
-                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 340f),
                 )
             } finally {
                 isFlipping = false
@@ -860,7 +874,7 @@ fun AppleBooksPageFlipContainer(
                     val target = if (direction > 0) 1f else -1f
                     flipProgress.animateTo(
                         targetValue = target,
-                        animationSpec = spring(dampingRatio = 0.90f, stiffness = 280f),
+                        animationSpec = tween(durationMillis = 520),
                     )
                     onPageTurnTick()
                     onPageChange(targetPage)
@@ -880,13 +894,17 @@ fun AppleBooksPageFlipContainer(
         dir < 0 && pageIndex - 1 >= 0 -> pageIndex - 1
         else -> null
     }
+    val isCurling = absP > 0.004f && underPageIdx != null && !useReduced
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .focusRequester(focusRequester)
             .focusable()
-            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .onSizeChanged {
+                widthPx = it.width.toFloat().coerceAtLeast(1f)
+                heightPx = it.height.toFloat().coerceAtLeast(1f)
+            }
             .onPreviewKeyEvent { event ->
                 if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {
                     when (event.key) {
@@ -936,16 +954,16 @@ fun AppleBooksPageFlipContainer(
                     onHorizontalDrag = { change, dragAmount ->
                         if (isDragging && !isFlipping) {
                             change.consume()
-                            val delta = (-dragAmount / (widthPx * 0.80f))
-                            val minP = if (latestPage > 0) -1f else -0.10f
-                            val maxP = if (latestPage < latestCount - 1) 1f else 0.10f
+                            val delta = (-dragAmount / (widthPx * 0.78f))
+                            val minP = if (latestPage > 0) -1f else -0.08f
+                            val maxP = if (latestPage < latestCount - 1) 1f else 0.08f
                             dragOffset = (dragOffset + delta).coerceIn(minP, maxP)
                         }
                     },
                 )
             },
     ) {
-        // 1. Underlying destination page revealed seamlessly beneath the curling top sheet
+        // 1. Underlying destination page revealed cleanly behind the diagonal fold
         if (underPageIdx != null) {
             Box(
                 modifier = Modifier
@@ -953,81 +971,164 @@ fun AppleBooksPageFlipContainer(
                     .background(paperColor),
             ) {
                 androidx.compose.runtime.key(underPageIdx) { pageContent(underPageIdx) }
-                if (!useReduced) {
-                    // Cast soft receding shadow onto the revealed page underneath the turning leaf
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color.Black.copy(alpha = (1f - absP) * 0.28f)),
-                    )
-                }
             }
         }
 
-        // 2. Active top book sheet curling/pivoting around left spine (forward) or right spine (back)
-        val rotY = if (useReduced) 0f else if (dir >= 0) -absP * 172f else absP * 172f
-        val sheetAlpha = if (useReduced) 1f - absP else 1f
-        val showBackface = !useReduced && absP > 0.5f
-        val foldShadowAlpha = if (useReduced) 0f else sin(absP * PI).toFloat() * 0.34f
-
-        Surface(
-            color = if (showBackface) backPaperColor else paperColor,
-            shadowElevation = if (absP > 0.02f && !useReduced) (14f * sin(absP * PI).toFloat()).dp else 0.dp,
+        // 2. Current front page (always recorded into GPU frontLayer; hidden from direct draw while curling)
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    rotationY = rotY
-                    transformOrigin = if (dir >= 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
-                    cameraDistance = 16f * density
-                    alpha = sheetAlpha
-                    if (absP > 0.01f && !useReduced && !isDragging) {
-                        translationX = if (dir >= 0) -absP * 12f else absP * 12f
+                    alpha = if (useReduced) 1f - absP else 1f
+                }
+                .drawWithContent {
+                    frontLayer.record {
+                        this@drawWithContent.drawContent()
                     }
-                },
+                    if (!isCurling) {
+                        drawLayer(frontLayer)
+                    }
+                }
+                .background(paperColor),
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                if (!showBackface) {
-                    androidx.compose.runtime.key(pageIndex) { pageContent(pageIndex) }
+            androidx.compose.runtime.key(pageIndex) { pageContent(pageIndex) }
+        }
+
+        // 3. True Diagonal Corner Page Curl Renderer (matches Apple Books real paper peel)
+        if (isCurling) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                val forward = dir >= 0
+                // Lifted corner K: bottom-right for forward peel, bottom-left for backward peel
+                val corner = if (forward) Offset(w, h) else Offset(0f, h)
+                // Pull corner diagonally across & slightly upward for authentic Apple Books fold angle
+                val arcLift = sin(absP * PI).toFloat() * h * 0.24f
+                val pulled = if (forward) {
+                    Offset(
+                        x = w - absP * (1.92f * w),
+                        y = h - arcLift - absP * (0.14f * h),
+                    )
                 } else {
-                    // Subtle warm paper reverse leaf texture so text never shows mirrored backwards
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.horizontalGradient(
-                                    0f to Color.Black.copy(alpha = 0.08f),
-                                    0.45f to Color.Transparent,
-                                    1f to Color.Black.copy(alpha = 0.14f),
-                                ),
-                            ),
+                    Offset(
+                        x = absP * (1.92f * w),
+                        y = h - arcLift - absP * (0.14f * h),
                     )
                 }
-                if (foldShadowAlpha > 0.01f) {
-                    // Dynamic spine crease gradient sweeping across page fold
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                if (dir >= 0) {
-                                    Brush.horizontalGradient(
-                                        0f to Color.Black.copy(alpha = foldShadowAlpha * 0.85f),
-                                        0.35f to Color.White.copy(alpha = foldShadowAlpha * 0.22f),
-                                        1f to Color.Black.copy(alpha = foldShadowAlpha * 0.25f),
-                                    )
-                                } else {
-                                    Brush.horizontalGradient(
-                                        0f to Color.Black.copy(alpha = foldShadowAlpha * 0.25f),
-                                        0.65f to Color.White.copy(alpha = foldShadowAlpha * 0.22f),
-                                        1f to Color.Black.copy(alpha = foldShadowAlpha * 0.85f),
-                                    )
-                                },
-                            ),
-                    )
+                val dx = pulled.x - corner.x
+                val dy = pulled.y - corner.y
+                val len = hypot(dx, dy)
+                if (len > 1f) {
+                    val nx = dx / len
+                    val ny = dy / len
+                    val n = Offset(nx, ny)
+                    val m = Offset((corner.x + pulled.x) / 2f, (corner.y + pulled.y) / 2f)
+
+                    val pageRect = listOf(Offset(0f, 0f), Offset(w, 0f), Offset(w, h), Offset(0f, h))
+                    val keepPoly = clipPolygonHalfPlane(pageRect, m, n, keepPositive = true)
+                    val peelPoly = clipPolygonHalfPlane(pageRect, m, n, keepPositive = false)
+                    val flapPoly = peelPoly.map { q ->
+                        val proj = (q.x - m.x) * nx + (q.y - m.y) * ny
+                        Offset(q.x - 2f * proj * nx, q.y - 2f * proj * ny)
+                    }
+
+                    val keepPath = buildPolygonPath(keepPoly)
+                    val peelPath = buildPolygonPath(peelPoly)
+                    val flapPath = buildPolygonPath(flapPoly)
+
+                    // 3a. Soft drop shadow cast along the crease onto the REVEALED next page underneath
+                    if (peelPoly.size >= 3) {
+                        clipPath(peelPath) {
+                            val shadowReach = 46.dp.toPx() * (0.45f + 0.55f * sin(absP * PI).toFloat())
+                            val sEnd = Offset(m.x - nx * shadowReach, m.y - ny * shadowReach)
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    0.0f to Color.Black.copy(alpha = 0.50f * (1f - absP * 0.25f)),
+                                    0.45f to Color.Black.copy(alpha = 0.18f),
+                                    1.0f to Color.Transparent,
+                                    start = m,
+                                    end = sEnd,
+                                ),
+                            )
+                        }
+                    }
+
+                    // 3b. Flat current page clipped cleanly to Keep side
+                    if (keepPoly.size >= 3) {
+                        clipPath(keepPath) {
+                            drawLayer(frontLayer)
+                        }
+                    }
+
+                    // 3c. Ambient contact shadow cast by the curled flap onto the flat current page
+                    if (flapPoly.size >= 3) {
+                        val flapShadowDist = 28.dp.toPx()
+                        clipPath(keepPath) {
+                            drawPath(
+                                path = flapPath,
+                                color = Color.Black.copy(alpha = 0.22f * sin(absP * PI).toFloat()),
+                                style = Stroke(width = flapShadowDist),
+                            )
+                            drawPath(
+                                path = flapPath,
+                                color = Color.Black.copy(alpha = 0.16f * sin(absP * PI).toFloat()),
+                            )
+                        }
+
+                        // 3d. Curled-back paper flap showing real mirrored bleed-through text!
+                        val d = m.x * nx + m.y * ny
+                        matrixValues[0] = 1f - 2f * nx * nx
+                        matrixValues[1] = -2f * nx * ny
+                        matrixValues[2] = 2f * d * nx
+                        matrixValues[3] = -2f * nx * ny
+                        matrixValues[4] = 1f - 2f * ny * ny
+                        matrixValues[5] = 2f * d * ny
+                        matrixValues[6] = 0f
+                        matrixValues[7] = 0f
+                        matrixValues[8] = 1f
+                        reflectMatrix.setValues(matrixValues)
+
+                        clipPath(flapPath) {
+                            // Subtle lifted paper reverse color
+                            drawRect(color = backPaperColor)
+
+                            // Exact mirrored frontLayer at faint bleed-through opacity (matches Apple Books!)
+                            drawIntoCanvas { canvas ->
+                                val nc = canvas.nativeCanvas
+                                val saveAlpha = nc.saveLayerAlpha(0f, 0f, w, h, 82)
+                                nc.concat(reflectMatrix)
+                                drawLayer(frontLayer)
+                                nc.restoreToCount(saveAlpha)
+                            }
+
+                            // Cylindrical paper curl highlight + crease shading across the flap
+                            val sheenReach = (w * 0.42f).coerceAtLeast(120f)
+                            val fEnd = Offset(m.x + nx * sheenReach, m.y + ny * sheenReach)
+                            drawRect(
+                                brush = Brush.linearGradient(
+                                    0.00f to Color.Black.copy(alpha = 0.40f),
+                                    0.14f to Color.Black.copy(alpha = 0.14f),
+                                    0.42f to Color.White.copy(alpha = 0.13f),
+                                    0.78f to Color.Black.copy(alpha = 0.06f),
+                                    1.00f to Color.Black.copy(alpha = 0.18f),
+                                    start = m,
+                                    end = fEnd,
+                                ),
+                            )
+                        }
+
+                        // Crisp subtle rim edge along lifted paper border
+                        drawPath(
+                            path = flapPath,
+                            color = inkColor.copy(alpha = 0.14f),
+                            style = Stroke(width = 1.dp.toPx()),
+                        )
+                    }
                 }
             }
         }
 
-        // 3. Subtle page footer pill with accessible prev/next triggers (works for touch & keyboard)
+        // 4. Subtle page footer pill with accessible prev/next triggers (works for touch & keyboard)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1064,5 +1165,45 @@ fun AppleBooksPageFlipContainer(
                     .padding(horizontal = 6.dp),
             )
         }
+    }
+}
+
+private fun clipPolygonHalfPlane(
+    poly: List<Offset>,
+    m: Offset,
+    n: Offset,
+    keepPositive: Boolean,
+): List<Offset> {
+    if (poly.isEmpty()) return emptyList()
+    val out = ArrayList<Offset>(poly.size + 2)
+    val sgn = if (keepPositive) 1f else -1f
+    for (i in poly.indices) {
+        val a = poly[i]
+        val b = poly[(i + 1) % poly.size]
+        val da = ((a.x - m.x) * n.x + (a.y - m.y) * n.y) * sgn
+        val db = ((b.x - m.x) * n.x + (b.y - m.y) * n.y) * sgn
+        val aIn = da >= 0f
+        val bIn = db >= 0f
+        if (aIn && bIn) {
+            out.add(b)
+        } else if (aIn && !bIn) {
+            val t = (da / (da - db)).coerceIn(0f, 1f)
+            out.add(Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t))
+        } else if (!aIn && bIn) {
+            val t = (da / (da - db)).coerceIn(0f, 1f)
+            out.add(Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t))
+            out.add(b)
+        }
+    }
+    return out
+}
+
+private fun buildPolygonPath(points: List<Offset>): Path = Path().apply {
+    if (points.isNotEmpty()) {
+        moveTo(points[0].x, points[0].y)
+        for (i in 1 until points.size) {
+            lineTo(points[i].x, points[i].y)
+        }
+        close()
     }
 }
