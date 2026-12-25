@@ -192,11 +192,12 @@ fun StoryMapScreen(
                             .width(92.dp)
                             .clickable { focusedChapterId = chapter.id },
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(56.dp)) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(72.dp)) {
                             if (isCurrent || (chapter.endingKind != null && visited)) {
                                 AmbientGlowPulse(
                                     color = if (isCurrent) palette.accentSecondary else palette.accentPrimary,
-                                    radiusDp = 28.dp,
+                                    radiusDp = 40.dp,
+                                    doubleRing = true,
                                 )
                             }
                             Surface(
