@@ -3,6 +3,7 @@ package com.kidory.app.ui.components
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -23,6 +24,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,6 +58,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +74,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -79,7 +89,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -760,6 +772,270 @@ fun AnimatedWaveformBar(
                 topLeft = Offset(x, centerY - bh / 2f),
                 size = Size(barWidth, bh),
                 cornerRadius = CornerRadius(barWidth, barWidth),
+            )
+        }
+    }
+}
+
+/**
+ * Original skeuomorphic 3D book page-flip container inspired by Apple Books:
+ * - Left/right spine-pivoted 3D rotationY with dynamic fold shadow & warm paper backface
+ * - Touch drag follows finger 1:1 with cancellation (onDragCancel or short release snaps flat)
+ * - Edge tap zones (left 20% = prev, right 20% = next, center = toggle chrome)
+ * - Keyboard navigation (Left/Right Arrow, PageUp/PageDown, Space)
+ * - Full Reduced Motion fallback (calm opacity fade when reducedMotion or animator scale is 0)
+ */
+@Composable
+fun AppleBooksPageFlipContainer(
+    pageIndex: Int,
+    pageCount: Int,
+    paperColor: Color,
+    backPaperColor: Color,
+    accentColor: Color,
+    inkColor: Color,
+    reducedMotion: Boolean,
+    onPageChange: (Int) -> Unit,
+    onPageTurnTick: () -> Unit,
+    onCenterTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    pageContent: @Composable (index: Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val animScale = remember {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+    }
+    val useReduced = reducedMotion || animScale == 0f
+    val scope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
+    var widthPx by remember { mutableFloatStateOf(1f) }
+    var isDragging by remember { mutableStateOf(false) }
+
+    // Signed flip progress: 0 = flat, (0 -> +1) = turning forward (next), (0 -> -1) = turning back (prev)
+    val flipProgress = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
+    fun animateFlip(direction: Int) {
+        val targetPage = (pageIndex + direction).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        if (targetPage == pageIndex) {
+            scope.launch { flipProgress.animateTo(0f, spring(dampingRatio = 0.80f, stiffness = 420f)) }
+            return
+        }
+        scope.launch {
+            if (useReduced) {
+                onPageTurnTick()
+                onPageChange(targetPage)
+                flipProgress.snapTo(0f)
+            } else {
+                val target = if (direction > 0) 1f else -1f
+                flipProgress.animateTo(
+                    targetValue = target,
+                    animationSpec = spring(dampingRatio = 0.88f, stiffness = 240f),
+                )
+                onPageTurnTick()
+                onPageChange(targetPage)
+                flipProgress.snapTo(0f)
+            }
+        }
+    }
+
+    fun cancelFlip() {
+        scope.launch {
+            flipProgress.animateTo(
+                targetValue = 0f,
+                animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+            )
+        }
+    }
+
+    val p = flipProgress.value
+    val absP = abs(p).coerceIn(0f, 1f)
+    val dir = if (p > 0f) 1 else if (p < 0f) -1 else 0
+    val underPageIdx = when {
+        dir > 0 && pageIndex + 1 < pageCount -> pageIndex + 1
+        dir < 0 && pageIndex - 1 >= 0 -> pageIndex - 1
+        else -> null
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .focusRequester(focusRequester)
+            .focusable()
+            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown) {
+                    when (event.key) {
+                        Key.DirectionRight, Key.PageDown, Key.Spacebar -> {
+                            animateFlip(+1)
+                            true
+                        }
+                        Key.DirectionLeft, Key.PageUp -> {
+                            animateFlip(-1)
+                            true
+                        }
+                        else -> false
+                    }
+                } else false
+            }
+            .pointerInput(pageIndex, pageCount, useReduced) {
+                detectTapGestures { offset ->
+                    val ratio = offset.x / widthPx
+                    when {
+                        ratio < 0.20f && pageIndex > 0 -> animateFlip(-1)
+                        ratio > 0.80f && pageIndex < pageCount - 1 -> animateFlip(+1)
+                        else -> onCenterTap()
+                    }
+                }
+            }
+            .pointerInput(pageIndex, pageCount, useReduced) {
+                detectHorizontalDragGestures(
+                    onDragStart = { isDragging = true },
+                    onDragCancel = {
+                        isDragging = false
+                        cancelFlip()
+                    },
+                    onDragEnd = {
+                        isDragging = false
+                        val cur = flipProgress.value
+                        when {
+                            cur > 0.28f && pageIndex < pageCount - 1 -> animateFlip(+1)
+                            cur < -0.28f && pageIndex > 0 -> animateFlip(-1)
+                            else -> cancelFlip()
+                        }
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        change.consume()
+                        val delta = (-dragAmount / (widthPx * 0.85f))
+                        val minP = if (pageIndex > 0) -1f else -0.10f
+                        val maxP = if (pageIndex < pageCount - 1) 1f else 0.10f
+                        val next = (flipProgress.value + delta).coerceIn(minP, maxP)
+                        scope.launch { flipProgress.snapTo(next) }
+                    },
+                )
+            },
+    ) {
+        // 1. Underlying destination page revealed seamlessly beneath the curling top sheet
+        if (underPageIdx != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(paperColor),
+            ) {
+                pageContent(underPageIdx)
+                if (!useReduced) {
+                    // Cast soft receding shadow onto the revealed page underneath the turning leaf
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = (1f - absP) * 0.28f)),
+                    )
+                }
+            }
+        }
+
+        // 2. Active top book sheet curling/pivoting around left spine (forward) or right spine (back)
+        val rotY = if (useReduced) 0f else if (dir >= 0) -absP * 172f else absP * 172f
+        val sheetAlpha = if (useReduced) 1f - absP else 1f
+        val showBackface = !useReduced && absP > 0.5f
+        val foldShadowAlpha = if (useReduced) 0f else sin(absP * PI).toFloat() * 0.34f
+
+        Surface(
+            color = if (showBackface) backPaperColor else paperColor,
+            shadowElevation = if (absP > 0.02f && !useReduced) (14f * sin(absP * PI).toFloat()).dp else 0.dp,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    rotationY = rotY
+                    transformOrigin = if (dir >= 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
+                    cameraDistance = 16f * density
+                    alpha = sheetAlpha
+                    if (absP > 0.01f && !useReduced && !isDragging) {
+                        translationX = if (dir >= 0) -absP * 12f else absP * 12f
+                    }
+                },
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                if (!showBackface) {
+                    pageContent(pageIndex)
+                } else {
+                    // Subtle warm paper reverse leaf texture so text never shows mirrored backwards
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    0f to Color.Black.copy(alpha = 0.08f),
+                                    0.45f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.14f),
+                                ),
+                            ),
+                    )
+                }
+                if (foldShadowAlpha > 0.01f) {
+                    // Dynamic spine crease gradient sweeping across page fold
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                if (dir >= 0) {
+                                    Brush.horizontalGradient(
+                                        0f to Color.Black.copy(alpha = foldShadowAlpha * 0.85f),
+                                        0.35f to Color.White.copy(alpha = foldShadowAlpha * 0.22f),
+                                        1f to Color.Black.copy(alpha = foldShadowAlpha * 0.25f),
+                                    )
+                                } else {
+                                    Brush.horizontalGradient(
+                                        0f to Color.Black.copy(alpha = foldShadowAlpha * 0.25f),
+                                        0.65f to Color.White.copy(alpha = foldShadowAlpha * 0.22f),
+                                        1f to Color.Black.copy(alpha = foldShadowAlpha * 0.85f),
+                                    )
+                                },
+                            ),
+                    )
+                }
+            }
+        }
+
+        // 3. Subtle page footer pill with accessible prev/next triggers (works for touch & keyboard)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 14.dp)
+                .clip(CircleShape)
+                .background(inkColor.copy(alpha = 0.08f))
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = "‹",
+                color = if (pageIndex > 0) accentColor else inkColor.copy(alpha = 0.25f),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = pageIndex > 0) { animateFlip(-1) }
+                    .padding(horizontal = 6.dp),
+            )
+            Text(
+                text = "Page ${pageIndex + 1} of $pageCount",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = inkColor.copy(alpha = 0.72f),
+            )
+            Text(
+                text = "›",
+                color = if (pageIndex < pageCount - 1) accentColor else inkColor.copy(alpha = 0.25f),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(enabled = pageIndex < pageCount - 1) { animateFlip(+1) }
+                    .padding(horizontal = 6.dp),
             )
         }
     }
