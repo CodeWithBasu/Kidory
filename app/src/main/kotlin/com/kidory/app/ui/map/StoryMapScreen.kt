@@ -171,7 +171,7 @@ fun StoryMapScreen(
                 }
 
                 val nodeSize = 44.dp
-                val halfNodePx = with(density) { (nodeSize / 2).toPx() }
+                val halfBoxPx = with(density) { 36.dp.toPx() }
                 graph.nodes.forEach { node ->
                     val chapter = node.chapter
                     val center = nodeCoords[chapter.id] ?: return@forEach
@@ -188,7 +188,7 @@ fun StoryMapScreen(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier
-                            .offset { IntOffset((center.x - halfNodePx - 36f).roundToInt(), (center.y - halfNodePx).roundToInt()) }
+                            .offset { IntOffset((center.x - halfBoxPx - 10.dp.toPx()).roundToInt(), (center.y - halfBoxPx).roundToInt()) }
                             .width(92.dp)
                             .clickable { focusedChapterId = chapter.id },
                     ) {
