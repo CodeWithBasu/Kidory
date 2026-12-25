@@ -240,8 +240,8 @@ private fun Cred3DFeaturedDeck(
         )
         HorizontalPager(
             state = pagerState,
-            contentPadding = PaddingValues(horizontal = 48.dp),
-            pageSpacing = 4.dp,
+            contentPadding = PaddingValues(horizontal = 40.dp),
+            pageSpacing = 8.dp,
             beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxWidth().height(196.dp),
         ) { page ->
@@ -265,7 +265,7 @@ private fun Cred3DFeaturedDeck(
                         scaleX = s
                         scaleY = lerp(1f, 0.80f, absOffset)
                         rotationY = (pageOffset * 24f).coerceIn(-28f, 28f)
-                        translationX = -pageOffset * 12.dp.toPx()
+                        translationX = pageOffset * 28.dp.toPx()
                         alpha = lerp(1f, 0.72f, absOffset)
                         cameraDistance = 10f * density
                     }
