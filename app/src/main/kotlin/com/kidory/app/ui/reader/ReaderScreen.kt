@@ -80,6 +80,7 @@ import com.kidory.app.domain.model.StoryLanguage
 import com.kidory.app.domain.model.TextAlignMode
 import com.kidory.app.ui.components.AmbientGlowPulse
 import com.kidory.app.ui.components.AppleBooksMenuPop
+import com.kidory.app.ui.components.AppleBooksPageFlipContainer
 import com.kidory.app.ui.components.CelebrationBurstCanvas
 import com.kidory.app.ui.components.ChapterSceneBanner
 import com.kidory.app.ui.components.KidoryIcons
@@ -135,6 +136,8 @@ fun ReaderScreen(
     val scrollState = rememberScrollState()
     var showQuickMenu by remember { mutableStateOf(false) }
     var showSpeedSheet by remember { mutableStateOf(false) }
+    var pageFlipMode by remember { mutableStateOf(true) }
+    var currentPage by remember(chapter.id) { mutableStateOf(0) }
     BackHandler(enabled = showQuickMenu) { showQuickMenu = false }
     val view = LocalView.current
     DisposableEffect(view, targetPalette.isDark) {
@@ -161,7 +164,28 @@ fun ReaderScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Main scrollable prose area
+        // Main prose area: 3D Apple Books Page Flip (default) or classic vertical Scroll
+        val align = when (state.settings.textAlign) {
+            TextAlignMode.START -> TextAlign.Start
+            TextAlignMode.CENTER -> TextAlign.Center
+            TextAlignMode.JUSTIFY -> TextAlign.Justify
+        }
+        val shownBeats = chapter.beats.take(state.visibleBeatCount.coerceAtLeast(1))
+        val hasHiddenBeats = state.settings.beatByBeatMode && shownBeats.size < chapter.beats.size
+        // Build balanced book pages: Page 0 = Banner + Title + opening beat(s); middle = 2 beats; last = Choices/Ending
+        val beatPages = remember(chapter.id, shownBeats.size) {
+            val pages = mutableListOf<List<Pair<Int, StoryBeat>>>()
+            if (shownBeats.isEmpty()) {
+                pages.add(emptyList())
+            } else {
+                pages.add(listOf(0 to shownBeats.first()))
+                val rest = shownBeats.drop(1).mapIndexed { i, b -> (i + 1) to b }
+                rest.chunked(2).forEach { pages.add(it) }
+            }
+            pages
+        }
+        val totalBookPages = (beatPages.size + 1).coerceAtLeast(2) // +1 final Choices / Ending page
+
         AnimatedContent(
             targetState = chapter.id,
             transitionSpec = {
@@ -170,137 +194,253 @@ fun ReaderScreen(
             label = "chapterAnim",
             modifier = Modifier.fillMaxSize(),
         ) { _ ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onToggleChrome,
-                    )
-                    .verticalScroll(scrollState)
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 22.dp, vertical = 68.dp),
-            ) {
-                ChapterSceneBanner(
-                    sceneKey = chapter.sceneKey,
-                    parallaxPx = scrollState.value * 0.35f,
+            if (pageFlipMode && !hasHiddenBeats) {
+                val safePage = currentPage.coerceIn(0, totalBookPages - 1)
+                val backTint = if (targetPalette.isDark) Color(0xFF17141E) else Color(0xFFEDE6DA)
+                AppleBooksPageFlipContainer(
+                    pageIndex = safePage,
+                    pageCount = totalBookPages,
+                    paperColor = bg,
+                    backPaperColor = backTint,
+                    accentColor = accent,
+                    inkColor = ink,
+                    reducedMotion = state.settings.reducedMotion || state.settings.bedtimeMode,
+                    onPageChange = { currentPage = it },
+                    onPageTurnTick = onRulerTick,
+                    onCenterTap = onToggleChrome,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(112.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .graphicsLayer { translationY = (scrollState.value * 0.14f).coerceAtMost(40f) },
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                if (chapter.isSecret) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(bottom = if (state.chromeVisible && state.showAudioBar && !state.showSettingsSheet) 118.dp else 0.dp),
+                ) { idx ->
+                    Column(
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 24.dp, end = 24.dp, top = 66.dp, bottom = 52.dp),
                     ) {
-                        CelebrationBurstCanvas(
-                            color = accent,
-                            triggerKey = "secret_${chapter.id}",
-                            modifier = Modifier.size(120.dp),
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = accent.copy(alpha = 0.22f),
-                            border = BorderStroke(1.dp, SolidColor(accent.copy(alpha = 0.6f))),
-                        ) {
-                            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(KidoryIcons.Sparkle, null, tint = accent, modifier = Modifier.size(13.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text("SECRET CHAPTER UNLOCKED", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = accent)
+                        if (idx == 0) {
+                            ChapterSceneBanner(
+                                sceneKey = chapter.sceneKey,
+                                parallaxPx = 0f,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(132.dp)
+                                    .clip(RoundedCornerShape(22.dp)),
+                            )
+                            Spacer(Modifier.height(18.dp))
+                            if (chapter.isSecret) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                                ) {
+                                    CelebrationBurstCanvas(
+                                        color = accent,
+                                        triggerKey = "secret_${chapter.id}",
+                                        modifier = Modifier.size(110.dp),
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = accent.copy(alpha = 0.22f),
+                                        border = BorderStroke(1.dp, SolidColor(accent.copy(alpha = 0.6f))),
+                                    ) {
+                                        Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(KidoryIcons.Sparkle, null, tint = accent, modifier = Modifier.size(13.dp))
+                                            Spacer(Modifier.width(5.dp))
+                                            Text("SECRET CHAPTER UNLOCKED", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = accent)
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            Text(
+                                text = chapter.title.resolve(lang),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = ink,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(Modifier.height(16.dp))
+                        }
+                        if (idx < beatPages.size) {
+                            beatPages[idx].forEach { (beatIdx, beat) ->
+                                BeatCard(
+                                    beat = beat,
+                                    lang = lang,
+                                    fontSizeSp = state.settings.fontSizeSp,
+                                    textAlign = align,
+                                    coReading = state.settings.coReadingMode,
+                                    isHighlighted = state.activeNarrationBeat == beatIdx,
+                                    palette = targetPalette,
+                                    ink = ink,
+                                    accent = accent,
+                                    onSaveQuote = { onSaveQuote(beat) },
+                                )
+                                Spacer(Modifier.height(14.dp))
+                            }
+                        } else if (chapter.endingKind != null) {
+                            EndingPanel(
+                                chapter = chapter,
+                                lang = lang,
+                                unlocked = state.progress?.unlockedEndingIds?.size ?: 1,
+                                total = story.totalEndings,
+                                palette = targetPalette,
+                                ink = ink,
+                                subInk = subInk,
+                                accent = accent,
+                                onOpenMap = onOpenMap,
+                                onRestart = onRestart,
+                                onBack = onBack,
+                            )
+                        } else {
+                            Text(
+                                text = "CHOOSE YOUR PATH",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp),
+                                color = subInk,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            )
+                            state.evaluatedChoices.forEach { evaluated ->
+                                ChoiceCard(
+                                    evaluated = evaluated,
+                                    lang = lang,
+                                    palette = targetPalette,
+                                    ink = ink,
+                                    subInk = subInk,
+                                    accent = accent,
+                                    onClick = { onChoiceSelected(evaluated) },
+                                )
+                                Spacer(Modifier.height(12.dp))
                             }
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
                 }
-
-                Text(
-                    text = chapter.title.resolve(lang),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = ink,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(18.dp))
-
-                val align = when (state.settings.textAlign) {
-                    TextAlignMode.START -> TextAlign.Start
-                    TextAlignMode.CENTER -> TextAlign.Center
-                    TextAlignMode.JUSTIFY -> TextAlign.Justify
-                }
-
-                val shownBeats = chapter.beats.take(state.visibleBeatCount.coerceAtLeast(1))
-                shownBeats.forEachIndexed { idx, beat ->
-                    val isActiveNarration = state.activeNarrationBeat == idx
-                    Box(modifier = Modifier.staggeredEntrance(delayMs = (idx * 75).coerceAtMost(380))) {
-                        BeatCard(
-                            beat = beat,
-                            lang = lang,
-                            fontSizeSp = state.settings.fontSizeSp,
-                            textAlign = align,
-                            coReading = state.settings.coReadingMode,
-                            isHighlighted = isActiveNarration,
-                            palette = targetPalette,
-                            ink = ink,
-                            accent = accent,
-                            onSaveQuote = { onSaveQuote(beat) },
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = onToggleChrome,
                         )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
+                        .verticalScroll(scrollState)
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 22.dp, vertical = 68.dp),
+                ) {
+                    ChapterSceneBanner(
+                        sceneKey = chapter.sceneKey,
+                        parallaxPx = scrollState.value * 0.35f,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(112.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .graphicsLayer { translationY = (scrollState.value * 0.14f).coerceAtMost(40f) },
+                    )
 
-                val hasHiddenBeats = state.settings.beatByBeatMode && shownBeats.size < chapter.beats.size
-                if (hasHiddenBeats) {
-                    Button(
-                        onClick = onAdvanceBeat,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = 0.22f), contentColor = accent),
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                    ) {
-                        Text("Next Beat (${shownBeats.size}/${chapter.beats.size})", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(20.dp))
+
+                    if (chapter.isSecret) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        ) {
+                            CelebrationBurstCanvas(
+                                color = accent,
+                                triggerKey = "secret_${chapter.id}",
+                                modifier = Modifier.size(120.dp),
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = accent.copy(alpha = 0.22f),
+                                border = BorderStroke(1.dp, SolidColor(accent.copy(alpha = 0.6f))),
+                            ) {
+                                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(KidoryIcons.Sparkle, null, tint = accent, modifier = Modifier.size(13.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("SECRET CHAPTER UNLOCKED", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = accent)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                     }
-                } else if (chapter.endingKind != null) {
-                    EndingPanel(
-                        chapter = chapter,
-                        lang = lang,
-                        unlocked = state.progress?.unlockedEndingIds?.size ?: 1,
-                        total = story.totalEndings,
-                        palette = targetPalette,
-                        ink = ink,
-                        subInk = subInk,
-                        accent = accent,
-                        onOpenMap = onOpenMap,
-                        onRestart = onRestart,
-                        onBack = onBack,
-                    )
-                } else {
-                    Spacer(Modifier.height(8.dp))
+
                     Text(
-                        text = "CHOOSE YOUR PATH",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp),
-                        color = subInk,
-                        modifier = Modifier.padding(bottom = 10.dp),
+                        text = chapter.title.resolve(lang),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
-                    state.evaluatedChoices.forEach { evaluated ->
-                        ChoiceCard(
-                            evaluated = evaluated,
+                    Spacer(Modifier.height(18.dp))
+
+                    shownBeats.forEachIndexed { idx, beat ->
+                        val isActiveNarration = state.activeNarrationBeat == idx
+                        Box(modifier = Modifier.staggeredEntrance(delayMs = (idx * 75).coerceAtMost(380))) {
+                            BeatCard(
+                                beat = beat,
+                                lang = lang,
+                                fontSizeSp = state.settings.fontSizeSp,
+                                textAlign = align,
+                                coReading = state.settings.coReadingMode,
+                                isHighlighted = isActiveNarration,
+                                palette = targetPalette,
+                                ink = ink,
+                                accent = accent,
+                                onSaveQuote = { onSaveQuote(beat) },
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    if (hasHiddenBeats) {
+                        Button(
+                            onClick = onAdvanceBeat,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = accent.copy(alpha = 0.22f), contentColor = accent),
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                        ) {
+                            Text("Next Beat (${shownBeats.size}/${chapter.beats.size})", style = MaterialTheme.typography.labelLarge)
+                        }
+                    } else if (chapter.endingKind != null) {
+                        EndingPanel(
+                            chapter = chapter,
                             lang = lang,
+                            unlocked = state.progress?.unlockedEndingIds?.size ?: 1,
+                            total = story.totalEndings,
                             palette = targetPalette,
                             ink = ink,
                             subInk = subInk,
                             accent = accent,
-                            onClick = { onChoiceSelected(evaluated) },
+                            onOpenMap = onOpenMap,
+                            onRestart = onRestart,
+                            onBack = onBack,
                         )
-                        Spacer(Modifier.height(10.dp))
+                    } else {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "CHOOSE YOUR PATH",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp),
+                            color = subInk,
+                            modifier = Modifier.padding(bottom = 10.dp),
+                        )
+                        state.evaluatedChoices.forEach { evaluated ->
+                            ChoiceCard(
+                                evaluated = evaluated,
+                                lang = lang,
+                                palette = targetPalette,
+                                ink = ink,
+                                subInk = subInk,
+                                accent = accent,
+                                onClick = { onChoiceSelected(evaluated) },
+                            )
+                            Spacer(Modifier.height(10.dp))
+                        }
                     }
+                    Spacer(Modifier.height(140.dp))
                 }
-                Spacer(Modifier.height(140.dp))
             }
         }
 
@@ -358,6 +498,12 @@ fun ReaderScreen(
                 triggerTint = ink,
                 popupSurface = if (targetPalette.isDark) Color(0xF01B1526) else Color(0xF02B1E24),
                 actions = listOf(
+                    MenuPopAction(
+                        label = if (pageFlipMode) "Scroll Mode" else "3D Page Flip",
+                        icon = KidoryIcons.Library,
+                        tint = Color(0xFF4ADE80),
+                        onClick = { pageFlipMode = !pageFlipMode },
+                    ),
                     MenuPopAction(
                         label = "Reading Comfort",
                         icon = KidoryIcons.Settings,
