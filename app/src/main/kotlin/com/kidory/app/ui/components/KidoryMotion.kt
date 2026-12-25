@@ -922,6 +922,7 @@ fun AppleBooksPageFlipContainer(
             }
             .pointerInput(useReduced) {
                 detectTapGestures { offset ->
+                    runCatching { focusRequester.requestFocus() }
                     val ratio = offset.x / widthPx
                     when {
                         ratio < 0.20f && latestPage > 0 -> animateFlip(-1)
@@ -943,6 +944,7 @@ fun AppleBooksPageFlipContainer(
                         cancelFlip()
                     },
                     onDragEnd = {
+                        runCatching { focusRequester.requestFocus() }
                         val cur = dragOffset
                         isDragging = false
                         when {
@@ -1060,18 +1062,24 @@ fun AppleBooksPageFlipContainer(
                         }
                     }
 
-                    // 3c. Ambient contact shadow cast by the curled flap onto the flat current page
+                    // 3c. Soft feathered ambient shadow cast by the curled flap onto the flat current page
                     if (flapPoly.size >= 3) {
-                        val flapShadowDist = 28.dp.toPx()
+                        val sinP = sin(absP * PI).toFloat()
                         clipPath(keepPath) {
                             drawPath(
                                 path = flapPath,
-                                color = Color.Black.copy(alpha = 0.22f * sin(absP * PI).toFloat()),
-                                style = Stroke(width = flapShadowDist),
+                                color = Color.Black.copy(alpha = 0.035f * sinP),
+                                style = Stroke(width = 36.dp.toPx()),
                             )
                             drawPath(
                                 path = flapPath,
-                                color = Color.Black.copy(alpha = 0.16f * sin(absP * PI).toFloat()),
+                                color = Color.Black.copy(alpha = 0.055f * sinP),
+                                style = Stroke(width = 20.dp.toPx()),
+                            )
+                            drawPath(
+                                path = flapPath,
+                                color = Color.Black.copy(alpha = 0.09f * sinP),
+                                style = Stroke(width = 8.dp.toPx()),
                             )
                         }
 
@@ -1092,10 +1100,10 @@ fun AppleBooksPageFlipContainer(
                             // Subtle lifted paper reverse color
                             drawRect(color = backPaperColor)
 
-                            // Exact mirrored frontLayer at faint bleed-through opacity (matches Apple Books!)
+                            // Exact mirrored frontLayer at authentic bleed-through opacity (matches Apple Books!)
                             drawIntoCanvas { canvas ->
                                 val nc = canvas.nativeCanvas
-                                val saveAlpha = nc.saveLayerAlpha(0f, 0f, w, h, 82)
+                                val saveAlpha = nc.saveLayerAlpha(0f, 0f, w, h, 108)
                                 nc.concat(reflectMatrix)
                                 drawLayer(frontLayer)
                                 nc.restoreToCount(saveAlpha)
@@ -1120,8 +1128,8 @@ fun AppleBooksPageFlipContainer(
                         // Crisp subtle rim edge along lifted paper border
                         drawPath(
                             path = flapPath,
-                            color = inkColor.copy(alpha = 0.14f),
-                            style = Stroke(width = 1.dp.toPx()),
+                            color = inkColor.copy(alpha = 0.08f),
+                            style = Stroke(width = 0.8.dp.toPx()),
                         )
                     }
                 }
