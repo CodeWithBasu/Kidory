@@ -1,5 +1,6 @@
 package com.kidory.app.ui.reader
 
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -48,6 +49,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +61,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -132,6 +136,14 @@ fun ReaderScreen(
     var showQuickMenu by remember { mutableStateOf(false) }
     var showSpeedSheet by remember { mutableStateOf(false) }
     BackHandler(enabled = showQuickMenu) { showQuickMenu = false }
+    val view = LocalView.current
+    DisposableEffect(view, targetPalette.isDark) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowInsetsControllerCompat(it, view) }
+        val prevLight = controller?.isAppearanceLightStatusBars ?: !targetPalette.isDark
+        controller?.isAppearanceLightStatusBars = !targetPalette.isDark
+        onDispose { controller?.isAppearanceLightStatusBars = prevLight }
+    }
 
     LaunchedEffect(chapter.id) { scrollState.scrollTo(0) }
     LaunchedEffect(state.toastMessage) {
